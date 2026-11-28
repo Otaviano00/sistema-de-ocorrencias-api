@@ -12,7 +12,9 @@ export class NominatimClientConfig implements HttpClientOptionsFactory {
 
   createHttpClientOptions(): HttpClientFactoryOptions {
     return {
-      baseUrl: this.config.getOrThrow<string>('NOMINATIM_API_URL'),
+      baseUrl:
+        this.config.get<string>('NOMINATIM_API_URL') ||
+        'https://nominatim.openstreetmap.org',
       timeout: this.config.get<Duration>('NOMINATIM_TIMEOUT', '5s'),
       retry: {
         attempts: 3,

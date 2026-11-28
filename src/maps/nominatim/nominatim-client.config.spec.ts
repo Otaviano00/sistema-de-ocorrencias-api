@@ -28,13 +28,19 @@ describe('NominatimClientConfig', () => {
     });
   });
 
-  it('throws when the base URL is missing', () => {
-    const configService = {
-      getOrThrow: () => {
-        throw new Error('NOMINATIM_API_URL is missing');
-      },
-    } as unknown as ConfigService;
-    const config = new NominatimClientConfig(configService);
-    expect(() => config.createHttpClientOptions()).toThrow();
+  it('uses the public Nominatim URL when configuration is absent', () => {
+    const config = new NominatimClientConfig(new ConfigService({}));
+    expect(config.createHttpClientOptions().baseUrl).toBe(
+      'https://nominatim.openstreetmap.org',
+    );
+  });
+
+  it('uses the public Nominatim URL when configuration is empty', () => {
+    const config = new NominatimClientConfig(
+      new ConfigService({NOMINATIM_API_URL: ''}),
+    );
+    expect(config.createHttpClientOptions().baseUrl).toBe(
+      'https://nominatim.openstreetmap.org',
+    );
   });
 });
