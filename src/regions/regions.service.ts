@@ -1,4 +1,8 @@
-import {BadRequestException, Injectable, NotFoundException} from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type {Coordinates} from '../maps/maps.contract.js';
 import {MapasService} from '../maps/maps.service.js';
 import {PrismaService} from '../prisma/prisma.service.js';
@@ -34,7 +38,11 @@ export type RegionVerificationResult =
     };
 
 function normalize(value: string) {
-  return value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return value
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 }
 
 @Injectable()
@@ -51,7 +59,9 @@ export class RegionsService {
   search(query: string) {
     const normalized = query.trim();
     if (normalized.length < 3) {
-      throw new BadRequestException('A busca precisa ter ao menos 3 caracteres.');
+      throw new BadRequestException(
+        'A busca precisa ter ao menos 3 caracteres.',
+      );
     }
     return this.maps.searchRegions(normalized);
   }
@@ -86,7 +96,10 @@ export class RegionsService {
     try {
       lookup = await this.maps.reverseGeocode(coordinates);
     } catch {
-      return this.failure('EXTERNAL_FAILURE', 'A consulta ao serviço de mapas falhou.');
+      return this.failure(
+        'EXTERNAL_FAILURE',
+        'A consulta ao serviço de mapas falhou.',
+      );
     }
 
     if (!lookup.success) {
@@ -99,7 +112,10 @@ export class RegionsService {
           'Não foi possível identificar o endereço destas coordenadas.',
         );
       }
-      return this.failure('EXTERNAL_FAILURE', 'A consulta ao serviço de mapas falhou.');
+      return this.failure(
+        'EXTERNAL_FAILURE',
+        'A consulta ao serviço de mapas falhou.',
+      );
     }
 
     const neighborhood = lookup.location.neighborhood?.name.trim() || null;
@@ -155,7 +171,8 @@ export class RegionsService {
         normalize(region.municipality) === normalize(location.municipality));
     const stateMatches =
       region.state === null ||
-      (location.state !== null && normalize(region.state) === normalize(location.state));
+      (location.state !== null &&
+        normalize(region.state) === normalize(location.state));
     return municipalityMatches && stateMatches;
   }
 
