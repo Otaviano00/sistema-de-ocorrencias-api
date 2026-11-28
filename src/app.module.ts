@@ -5,6 +5,9 @@ import {AppService} from './app.service.js';
 import {PrismaModule} from './prisma/prisma.module.js';
 import {HttpClientModule} from '@nestjs/http-client';
 import {AuthModule} from './auth/auth.module.js';
+import {CategoriesModule} from './categories/categories.module.js';
+import {RegionsModule} from './regions/regions.module.js';
+import {MonitoringsModule} from './monitorings/monitorings.module.js';
 import {OcorrenciasModule} from './ocorrencias/ocorrencias.module.js';
 
 @Module({
@@ -16,6 +19,9 @@ import {OcorrenciasModule} from './ocorrencias/ocorrencias.module.js';
       timeout: '10s',
     }),
     AuthModule,
+    CategoriesModule,
+    RegionsModule,
+    MonitoringsModule,
     OcorrenciasModule,
   ],
   controllers: [AppController],

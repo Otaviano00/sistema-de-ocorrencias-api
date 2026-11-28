@@ -1,3 +1,31 @@
+# Contrato de categorias - HU06.1
+
+## Consultar categorias
+
+`GET /categories` é público e retorna todas as categorias, inclusive inativas,
+ordenadas por nome. O formato de cada item é:
+
+```json
+{"id": 1, "name": "Iluminação", "isActive": true}
+```
+
+## Criar e modificar categorias
+
+- `POST /categories` cria uma categoria ativa (`isActive: true`).
+- `PATCH /categories/:id` modifica somente o nome da categoria.
+- Ambas as operações exigem um token JWT com papel `ADMIN`.
+
+Request body:
+
+```json
+{"name": "Iluminação"}
+```
+
+`name` é uma string obrigatória, não vazia após remoção de espaços nas extremas,
+com no máximo 100 caracteres. A criação e a alteração removem esses espaços
+antes de persistir. Um identificador inexistente em `PATCH` retorna HTTP 404.
+Campos adicionais são rejeitados pela validação global.
+
 # Contrato de mapas — BASE-MAPA
 
 O `MapsModule` exporta `MapasService`, que usa o `MapProvider` injetável.
@@ -111,6 +139,41 @@ npm run build
 npm run lint
 ```
 
+## Regiões administrativas
+
+- `GET /regions`: público; retorna regiões persistidas, ativas e inativas.
+- `GET /regions/search?q=...`: somente administrador; consulta Nominatim e retorna
+  apenas bairros reconhecidos com `providerId`, nome, município e estado.
+- `POST /regions`: somente administrador; ativa um candidato obtido na busca,
+  persistindo seu `providerId` e contexto geográfico validados por formato.
+- `PATCH /regions/:id`: somente administrador; corpo `{ "isActive": boolean }`
+  para ativar ou desativar sem apagar ocorrências existentes.
+
+A chave estável do provedor é persistida em `provider_id`; município e estado
+impedem que bairros homônimos sejam tratados como a mesma região de atendimento.
+
 Os testes usam mocks e MSW, sem Nominatim real ou banco. Referências:
-[reverse](https://nominatim.org/release-docs/latest/api/Reverse/) e
+[reverse](https://nominatim.org/release-docs/latest/api/Reverse/),
+[search](https://nominatim.org/release-docs/latest/api/Search/) e
 [formatos e identificadores](https://nominatim.org/release-docs/latest/api/Output/).
+
+## Verificação territorial do registro
+
+- `POST /regions/check`: exige autenticação e recebe
+  `{ "latitude": number, "longitude": number }`.
+- Responde HTTP 200 com `allowed: true`, a região atendida e o contexto retornado
+  pelo provedor quando o bairro corresponde a uma região ativa.
+- Quando o cadastro deve ser bloqueado, responde HTTP 200 com `allowed: false`
+  e um `reason` entre `LOCATION_NOT_FOUND`, `INCONCLUSIVE_NEIGHBORHOOD`,
+  `REGION_NOT_ATTENDED` ou `EXTERNAL_FAILURE`.
+- Coordenadas inválidas ou campos adicionais retornam HTTP 400.
+
+## Contrato de monitoramentos - HU04.1
+
+- `POST /monitorings`: autenticado; recebe `regionId`, `categoryId` ou ambos.
+  Ao menos um critério é obrigatório e a região ou categoria selecionada deve
+  existir e estar ativa. Monitoramentos duplicados retornam HTTP 409.
+- `GET /monitorings`: autenticado; retorna apenas monitoramentos ativos do usuário
+  autenticado, ordenados do mais recente para o mais antigo.
+- `GET /monitorings/:id`: autenticado; retorna o monitoramento somente ao
+  proprietário, HTTP 403 para outro usuário e HTTP 404 quando não existe.
