@@ -177,3 +177,32 @@ Os testes usam mocks e MSW, sem Nominatim real ou banco. Referências:
   autenticado, ordenados do mais recente para o mais antigo.
 - `GET /monitorings/:id`: autenticado; retorna o monitoramento somente ao
   proprietário, HTTP 403 para outro usuário e HTTP 404 quando não existe.
+
+# Detalhe de ocorrência — HU02.2
+
+`GET /ocorrencias/:id` é público. O parâmetro `id` é um inteiro de `1` a
+`2147483647`. Para uma ocorrência existente, a API retorna HTTP 200:
+
+```json
+{
+  "id": 1,
+  "description": "Buraco no Eixo Monumental",
+  "category": "Buraco na Via",
+  "region": "Plano Piloto",
+  "latitude": -15.7942287,
+  "longitude": -47.8821658,
+  "status": "PENDING",
+  "cover": null
+}
+```
+
+`category` e `region` são os nomes da categoria e da região. `status` pode ser
+`PENDING` ou `CONCLUDED`. `cover` é a URL da foto ou `null` quando não há foto.
+
+| Código HTTP | Situação |
+| --- | --- |
+| `400` | O `id` não é um inteiro ou está fora do intervalo aceito. |
+| `404` | O `id` é válido, mas não há ocorrência correspondente. |
+
+A resposta atual omite `title` e `validated`. A interface pode exibir
+`Ocorrência #1` a partir do `id`.
