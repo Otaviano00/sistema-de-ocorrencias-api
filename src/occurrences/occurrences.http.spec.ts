@@ -14,7 +14,7 @@ import {
 import {AppModule} from '../app.module.js';
 import {PrismaService} from '../prisma/prisma.service.js';
 
-describe('GET /ocorrencias/:id', () => {
+describe('GET /occurrences/:id', () => {
   const prisma = {occurrence: {findUnique: vi.fn()}};
   let app: INestApplication<App>;
 
@@ -37,7 +37,7 @@ describe('GET /ocorrencias/:id', () => {
   });
 
   it.each([
-    {scenario: 'a cover URL', cover: 'https://example.com/ocorrencias/248.jpg'},
+    {scenario: 'a cover URL', cover: 'https://example.com/occurrences/248.jpg'},
     {scenario: 'no cover', cover: null},
   ])(
     'returns public details with $scenario without authentication',
@@ -54,7 +54,7 @@ describe('GET /ocorrencias/:id', () => {
         createdBy: 42,
       });
 
-      await request(app.getHttpServer()).get('/ocorrencias/248').expect(200, {
+      await request(app.getHttpServer()).get('/occurrences/248').expect(200, {
         id: 248,
         description: 'Buraco na calçada próximo à faixa de pedestres.',
         category: 'Calçadas e vias',
@@ -68,7 +68,7 @@ describe('GET /ocorrencias/:id', () => {
   );
 
   it('returns 404 when no occurrence matches a valid ID', async () => {
-    await request(app.getHttpServer()).get('/ocorrencias/999').expect(404);
+    await request(app.getHttpServer()).get('/occurrences/999').expect(404);
     expect(prisma.occurrence.findUnique).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({where: {id: 999}}),
     );
@@ -77,7 +77,7 @@ describe('GET /ocorrencias/:id', () => {
   it.each(['0', '-1', '2147483648'])(
     'rejects out-of-range ID %s before querying Prisma',
     async id => {
-      await request(app.getHttpServer()).get(`/ocorrencias/${id}`).expect(400);
+      await request(app.getHttpServer()).get(`/occurrences/${id}`).expect(400);
       expect(prisma.occurrence.findUnique).not.toHaveBeenCalled();
     },
   );
