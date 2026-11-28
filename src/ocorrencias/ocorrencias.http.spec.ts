@@ -39,13 +39,13 @@ describe('GET /ocorrencias/:id', () => {
 
     await request(app.getHttpServer()).get('/ocorrencias/248').expect(200, {
       id: 248,
-      descricao: 'Buraco na calçada próximo à faixa de pedestres.',
-      categoria: 'Calçadas e vias',
-      regiao: 'Asa Norte',
+      description: 'Buraco na calçada próximo à faixa de pedestres.',
+      category: 'Calçadas e vias',
+      region: 'Asa Norte',
       latitude: -15.7472,
       longitude: -47.8821,
       status: 'PENDING',
-      foto: 'https://example.com/ocorrencias/248.jpg',
+      cover: 'https://example.com/ocorrencias/248.jpg',
     });
   });
 });
