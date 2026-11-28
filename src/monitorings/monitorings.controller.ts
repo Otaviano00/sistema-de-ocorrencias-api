@@ -1,0 +1,32 @@
+import {Body, Controller, Get, Param, ParseIntPipe, Post, Req} from '@nestjs/common';
+import {Auth} from '../auth/auth.decorator.js';
+import {CreateMonitoringDto} from './dto/create-monitoring.dto.js';
+import {MonitoringsService} from './monitorings.service.js';
+
+type AuthenticatedRequest = {user: {id: number}};
+
+@Controller('monitorings')
+export class MonitoringsController {
+  constructor(private readonly monitoringsService: MonitoringsService) {}
+
+  @Get()
+  @Auth()
+  findAll(@Req() request: AuthenticatedRequest) {
+    return this.monitoringsService.findAllByUser(request.user.id);
+  }
+
+  @Get(':id')
+  @Auth()
+  findOne(
+    @Req() request: AuthenticatedRequest,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.monitoringsService.findOneByUser(request.user.id, id);
+  }
+
+  @Post()
+  @Auth()
+  create(@Req() request: AuthenticatedRequest, @Body() dto: CreateMonitoringDto) {
+    return this.monitoringsService.create(request.user.id, dto);
+  }
+}

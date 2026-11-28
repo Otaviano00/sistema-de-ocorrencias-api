@@ -1,0 +1,39 @@
+import {registerDecorator, ValidationOptions, IsInt, IsPositive, ValidateIf} from 'class-validator';
+
+function HasMonitoringCriteria(options?: ValidationOptions) {
+  return (object: object, propertyName: string) => {
+    registerDecorator({
+      name: 'hasMonitoringCriteria',
+      target: object.constructor,
+      propertyName,
+      options,
+      validator: {
+        validate: (_value: unknown, args) => {
+          const dto = args.object as CreateMonitoringDto;
+          return dto.regionId != null || dto.categoryId != null;
+        },
+        defaultMessage: () => 'Informe ao menos uma região ou categoria para monitorar.',
+      },
+    });
+  };
+}
+
+export class CreateMonitoringDto {
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsInt()
+  @IsPositive()
+  regionId?: number;
+
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsInt()
+  @IsPositive()
+  categoryId?: number;
+
+  @HasMonitoringCriteria()
+  private declare readonly criteriaCheck: true;
+
+  hasCriteria(): boolean {
+    return this.regionId !== undefined && this.regionId !== null ||
+      this.categoryId !== undefined && this.categoryId !== null;
+  }
+}
