@@ -1,9 +1,23 @@
-import type {INestApplication} from '@nestjs/common';
+import {
+  CanActivate,
+  ConflictException,
+  ExecutionContext,
+  ForbiddenException,
+  NotFoundException,
+  UnauthorizedException,
+  ValidationPipe,
+  type INestApplication,
+} from '@nestjs/common';
+import {AuthGuard} from '@nestjs/passport';
+import {RolesGuard} from '../auth/guard/roles.guard.js';
+import {OccurrencesController} from './occurrences.controller.js';
+import {OccurrencesService} from './occurrences.service.js';
 import {Test} from '@nestjs/testing';
 import request from 'supertest';
 import type {App} from 'supertest/types.js';
 import {
   afterAll,
+  afterEach,
   beforeAll,
   beforeEach,
   describe,
@@ -101,4 +115,126 @@ describe('Occurrences HTTP', () => {
       expect(prisma.occurrence.findUnique).not.toHaveBeenCalled();
     },
   );
-});
+
+class JwtTestGuard implements CanActivate {
+  canActivate(context: ExecutionContext) {
+    const req = context.switchToHttp().getRequest();
+    const authorization = req.headers.authorization;
+    if (!authorization) throw new UnauthorizedException();
+
+    if (authorization === 'Bearer moderator') {
+      req.user = {id: 2, role: 'MODERATOR'};
+    } else if (authorization === 'Bearer admin') {
+      req.user = {id: 3, role: 'ADMIN'};
+    } else {
+      req.user = {id: 1, role: 'CITIZEN'};
+    }
+    return true;
+  }
+}
+
+describe('OccurrencesController HTTP', () => {
+  let app: INestApplication;
+  const service = {validate: vi.fn()};
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    const module = await Test.createTestingModule({
+      controllers: [OccurrencesController],
+      providers: [RolesGuard, {provide: OccurrencesService, useValue: service}],
+    })
+      .overrideGuard(AuthGuard('jwt'))
+      .useClass(JwtTestGuard)
+      .compile();
+
+    app = module.createNestApplication();
+    app.useGlobalPipes(
+      new ValidationPipe({
+        transform: true,
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      }),
+    );
+    await app.init();
+    service.validate.mockResolvedValue({
+      id: 7,
+      title: 'Buraco na via',
+      status: 'PENDING',
+      validated: true,
+    });
+  });
+
+  afterEach(async () => app.close());
+
+  it('requires authentication', async () => {
+    await request(app.getHttpServer())
+      .patch('/occurrences/7/validate')
+      .expect(401);
+  });
+
+  it.each(['citizen', 'admin'])(
+    'forbids validation by %s',
+    async role => {
+      await request(app.getHttpServer())
+        .patch('/occurrences/7/validate')
+        .set('Authorization', `Bearer ${role}`)
+        .expect(403);
+      expect(service.validate).not.toHaveBeenCalled();
+    },
+  );
+
+  it('allows moderators and preserves pending status in the response', async () => {
+    await request(app.getHttpServer())
+      .patch('/occurrences/7/validate')
+      .set('Authorization', 'Bearer moderator')
+      .expect(200, {
+        id: 7,
+        title: 'Buraco na via',
+        status: 'PENDING',
+        validated: true,
+      });
+
+    expect(service.validate).toHaveBeenCalledExactlyOnceWith(7);
+  });
+
+  it('accepts an idempotent repeat request', async () => {
+    await request(app.getHttpServer())
+      .patch('/occurrences/7/validate')
+      .set('Authorization', 'Bearer moderator')
+      .expect(200);
+    await request(app.getHttpServer())
+      .patch('/occurrences/7/validate')
+      .set('Authorization', 'Bearer moderator')
+      .expect(200);
+    expect(service.validate).toHaveBeenCalledTimes(2);
+  });
+
+  it('rejects invalid ids and extra body fields', async () => {
+    await request(app.getHttpServer())
+      .patch('/occurrences/not-a-number/validate')
+      .set('Authorization', 'Bearer moderator')
+      .expect(400);
+    await request(app.getHttpServer())
+      .patch('/occurrences/7/validate')
+      .set('Authorization', 'Bearer moderator')
+      .send({status: 'CONCLUDED'})
+      .expect(400);
+  });
+
+  it('maps missing and concluded occurrences to 404 and 409', async () => {
+    service.validate.mockRejectedValueOnce(
+      new NotFoundException('Ocorrência não encontrada.'),
+    );
+    await request(app.getHttpServer())
+      .patch('/occurrences/999/validate')
+      .set('Authorization', 'Bearer moderator')
+      .expect(404);
+
+    service.validate.mockRejectedValueOnce(
+      new ConflictException('Não é possível validar uma ocorrência concluída.'),
+    );
+    await request(app.getHttpServer())
+      .patch('/occurrences/8/validate')
+      .set('Authorization', 'Bearer moderator')
+      .expect(409);
+  });
