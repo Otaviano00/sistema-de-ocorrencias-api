@@ -7,6 +7,7 @@ import {HttpClientModule} from '@nestjs/http-client';
 import {AuthModule} from './auth/auth.module.js';
 import {CategoriesModule} from './categories/categories.module.js';
 import {RegionsModule} from './regions/regions.module.js';
+import {MonitoringsModule} from './monitorings/monitorings.module.js';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import {RegionsModule} from './regions/regions.module.js';
     AuthModule,
     CategoriesModule,
     RegionsModule,
+    MonitoringsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
