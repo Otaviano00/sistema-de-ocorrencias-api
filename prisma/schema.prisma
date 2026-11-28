@@ -99,5 +99,8 @@ model FollowUp {
   occurrenceId Int?        @map("occurrence_id")
   occurrence   Occurrence? @relation(fields: [occurrenceId], references: [id], onDelete: Cascade)
 
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
   @@map("follow_ups")
 }

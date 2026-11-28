@@ -167,3 +167,13 @@ Os testes usam mocks e MSW, sem Nominatim real ou banco. Referências:
   e um `reason` entre `LOCATION_NOT_FOUND`, `INCONCLUSIVE_NEIGHBORHOOD`,
   `REGION_NOT_ATTENDED` ou `EXTERNAL_FAILURE`.
 - Coordenadas inválidas ou campos adicionais retornam HTTP 400.
+
+## Contrato de monitoramentos - HU04.1
+
+- `POST /monitorings`: autenticado; recebe `regionId`, `categoryId` ou ambos.
+  Ao menos um critério é obrigatório e a região ou categoria selecionada deve
+  existir e estar ativa. Monitoramentos duplicados retornam HTTP 409.
+- `GET /monitorings`: autenticado; retorna apenas monitoramentos ativos do usuário
+  autenticado, ordenados do mais recente para o mais antigo.
+- `GET /monitorings/:id`: autenticado; retorna o monitoramento somente ao
+  proprietário, HTTP 403 para outro usuário e HTTP 404 quando não existe.
