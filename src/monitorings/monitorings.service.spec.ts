@@ -6,11 +6,15 @@ import {
 } from '@nestjs/common';
 import {Test} from '@nestjs/testing';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {NotificationService} from '../notification/notification.service.js';
 import {PrismaService} from '../prisma/prisma.service.js';
 import {MonitoringsService} from './monitorings.service.js';
 
 describe('MonitoringsService', () => {
   let service: MonitoringsService;
+  const notificationService = {
+    sendNotification: vi.fn(),
+  };
   const prisma = {
     region: {
       findUnique: vi.fn(),
@@ -64,6 +68,7 @@ describe('MonitoringsService', () => {
       providers: [
         MonitoringsService,
         {provide: PrismaService, useValue: prisma},
+        {provide: NotificationService, useValue: notificationService},
       ],
     }).compile();
     service = module.get(MonitoringsService);
@@ -252,6 +257,143 @@ describe('MonitoringsService', () => {
         ),
       );
       expect(prisma.followUp.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('notifyOnNewOccurrence', () => {
+    const occurrence = {
+      id: 42,
+      regionId: 1,
+      categoryId: 2,
+      description: 'Buraco próximo à esquina',
+    };
+
+    it.each([
+      ['region only', {regionId: 1, categoryId: null}],
+      ['category only', {regionId: null, categoryId: 2}],
+      ['region and category', {regionId: 1, categoryId: 2}],
+    ])('selects a recipient monitoring %s', async (_label, criteria) => {
+      prisma.followUp.findMany.mockResolvedValue([
+        {userId: 5, isActive: true, occurrenceId: null, ...criteria},
+      ]);
+
+      await service.notifyOnNewOccurrence(occurrence);
+
+      expect(
+        notificationService.sendNotification,
+      ).toHaveBeenCalledExactlyOnceWith(
+        5,
+        'Nova ocorrência monitorada',
+        'Uma nova ocorrência foi registrada nos seus monitoramentos: Buraco próximo à esquina (ocorrência #42).',
+      );
+    });
+
+    it('requires both criteria when a monitoring combines region and category', async () => {
+      prisma.followUp.findMany.mockResolvedValue([
+        {
+          userId: 5,
+          isActive: true,
+          occurrenceId: null,
+          regionId: 1,
+          categoryId: 3,
+        },
+        {
+          userId: 6,
+          isActive: true,
+          occurrenceId: null,
+          regionId: 9,
+          categoryId: 2,
+        },
+      ]);
+
+      await service.notifyOnNewOccurrence(occurrence);
+
+      expect(notificationService.sendNotification).not.toHaveBeenCalled();
+    });
+
+    it('ignores inactive, occurrence-specific, and unrelated monitorings', async () => {
+      prisma.followUp.findMany.mockResolvedValue([
+        {
+          userId: 5,
+          isActive: false,
+          occurrenceId: null,
+          regionId: 1,
+          categoryId: null,
+        },
+        {
+          userId: 6,
+          isActive: true,
+          occurrenceId: 42,
+          regionId: 1,
+          categoryId: null,
+        },
+        {
+          userId: 7,
+          isActive: true,
+          occurrenceId: null,
+          regionId: 9,
+          categoryId: 3,
+        },
+      ]);
+
+      await service.notifyOnNewOccurrence(occurrence);
+
+      expect(notificationService.sendNotification).not.toHaveBeenCalled();
+    });
+
+    it('deduplicates users matching multiple monitorings', async () => {
+      prisma.followUp.findMany.mockResolvedValue([
+        {
+          userId: 5,
+          isActive: true,
+          occurrenceId: null,
+          regionId: 1,
+          categoryId: null,
+        },
+        {
+          userId: 5,
+          isActive: true,
+          occurrenceId: null,
+          regionId: null,
+          categoryId: 2,
+        },
+        {
+          userId: 7,
+          isActive: true,
+          occurrenceId: null,
+          regionId: 1,
+          categoryId: 2,
+        },
+        {
+          userId: 5,
+          isActive: true,
+          occurrenceId: null,
+          regionId: 1,
+          categoryId: 2,
+        },
+      ]);
+
+      await service.notifyOnNewOccurrence(occurrence);
+
+      expect(notificationService.sendNotification).toHaveBeenCalledTimes(2);
+      expect(notificationService.sendNotification).toHaveBeenCalledWith(
+        5,
+        expect.any(String),
+        expect.any(String),
+      );
+      expect(notificationService.sendNotification).toHaveBeenCalledWith(
+        7,
+        expect.any(String),
+        expect.any(String),
+      );
+    });
+
+    it('does not send notifications when no monitor matches', async () => {
+      prisma.followUp.findMany.mockResolvedValue([]);
+
+      await service.notifyOnNewOccurrence(occurrence);
+
+      expect(notificationService.sendNotification).not.toHaveBeenCalled();
     });
   });
 
