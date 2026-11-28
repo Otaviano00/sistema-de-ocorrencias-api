@@ -1,4 +1,10 @@
-import {registerDecorator, ValidationOptions, IsInt, IsPositive, ValidateIf} from 'class-validator';
+import {
+  registerDecorator,
+  ValidationOptions,
+  IsInt,
+  IsPositive,
+  ValidateIf,
+} from 'class-validator';
 
 function HasMonitoringCriteria(options?: ValidationOptions) {
   return (object: object, propertyName: string) => {
@@ -10,9 +16,13 @@ function HasMonitoringCriteria(options?: ValidationOptions) {
       validator: {
         validate: (_value: unknown, args) => {
           const dto = args.object as CreateMonitoringDto;
-          return dto.regionId != null || dto.categoryId != null;
+          return (
+            (dto.regionId !== undefined && dto.regionId !== null) ||
+            (dto.categoryId !== undefined && dto.categoryId !== null)
+          );
         },
-        defaultMessage: () => 'Informe ao menos uma região ou categoria para monitorar.',
+        defaultMessage: () =>
+          'Informe ao menos uma região ou categoria para monitorar.',
       },
     });
   };
@@ -30,10 +40,12 @@ export class CreateMonitoringDto {
   categoryId?: number;
 
   @HasMonitoringCriteria()
-  private declare readonly criteriaCheck: true;
+  declare private readonly criteriaCheck: true;
 
   hasCriteria(): boolean {
-    return this.regionId !== undefined && this.regionId !== null ||
-      this.categoryId !== undefined && this.categoryId !== null;
+    return (
+      (this.regionId !== undefined && this.regionId !== null) ||
+      (this.categoryId !== undefined && this.categoryId !== null)
+    );
   }
 }

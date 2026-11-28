@@ -1,4 +1,12 @@
-import {Body, Controller, Get, Param, ParseIntPipe, Post, Req} from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Post,
+  Req,
+} from '@nestjs/common';
 import {Auth} from '../auth/auth.decorator.js';
 import {CreateMonitoringDto} from './dto/create-monitoring.dto.js';
 import {MonitoringsService} from './monitorings.service.js';
@@ -26,7 +34,10 @@ export class MonitoringsController {
 
   @Post()
   @Auth()
-  create(@Req() request: AuthenticatedRequest, @Body() dto: CreateMonitoringDto) {
+  create(
+    @Req() request: AuthenticatedRequest,
+    @Body() dto: CreateMonitoringDto,
+  ) {
     return this.monitoringsService.create(request.user.id, dto);
   }
 }

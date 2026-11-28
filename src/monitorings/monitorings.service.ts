@@ -37,7 +37,9 @@ export class MonitoringsService {
     }
 
     if (regionId !== undefined) {
-      const region = await this.prisma.region.findUnique({where: {id: regionId}});
+      const region = await this.prisma.region.findUnique({
+        where: {id: regionId},
+      });
       if (!region) throw new NotFoundException('Região não encontrada.');
       if (!region.isActive) {
         throw new BadRequestException('A região selecionada não está ativa.');
@@ -49,7 +51,9 @@ export class MonitoringsService {
       });
       if (!category) throw new NotFoundException('Categoria não encontrada.');
       if (!category.isActive) {
-        throw new BadRequestException('A categoria selecionada não está ativa.');
+        throw new BadRequestException(
+          'A categoria selecionada não está ativa.',
+        );
       }
     }
 
@@ -93,7 +97,8 @@ export class MonitoringsService {
       where: {id, occurrenceId: null},
       include: monitoringInclude,
     });
-    if (!monitoring) throw new NotFoundException('Monitoramento não encontrado.');
+    if (!monitoring)
+      throw new NotFoundException('Monitoramento não encontrado.');
     if (monitoring.userId !== userId) {
       throw new ForbiddenException(
         'Você não tem permissão para acessar este monitoramento.',
