@@ -1,4 +1,12 @@
-import {IsBoolean, IsNotEmpty, IsString, MaxLength} from 'class-validator';
+import {
+  IsBoolean,
+  IsNotEmpty,
+  IsNumber,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 export class ActivateRegionDto {
   @IsString()
@@ -25,4 +33,16 @@ export class ActivateRegionDto {
 export class UpdateRegionDto {
   @IsBoolean()
   isActive!: boolean;
+}
+
+export class VerifyRegionCoordinatesDto {
+  @IsNumber({allowNaN: false, allowInfinity: false})
+  @Min(-90)
+  @Max(90)
+  latitude!: number;
+
+  @IsNumber({allowNaN: false, allowInfinity: false})
+  @Min(-180)
+  @Max(180)
+  longitude!: number;
 }

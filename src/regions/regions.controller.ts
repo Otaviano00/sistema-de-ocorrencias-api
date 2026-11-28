@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   ParseIntPipe,
   Patch,
@@ -9,7 +10,11 @@ import {
   Query,
 } from '@nestjs/common';
 import {Auth} from '../auth/auth.decorator.js';
-import {ActivateRegionDto, UpdateRegionDto} from './dto/region.dto.js';
+import {
+  ActivateRegionDto,
+  UpdateRegionDto,
+  VerifyRegionCoordinatesDto,
+} from './dto/region.dto.js';
 import {RegionsService} from './regions.service.js';
 
 @Controller('regions')
@@ -25,6 +30,13 @@ export class RegionsController {
   @Auth('ADMIN')
   search(@Query('q') query: string) {
     return this.regionsService.search(query ?? '');
+  }
+
+  @Post('check')
+  @HttpCode(200)
+  @Auth()
+  check(@Body() dto: VerifyRegionCoordinatesDto) {
+    return this.regionsService.verifyCoordinates(dto);
   }
 
   @Post()

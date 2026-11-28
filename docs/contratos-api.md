@@ -157,6 +157,17 @@ Os testes usam mocks e MSW, sem Nominatim real ou banco. Referências:
 [search](https://nominatim.org/release-docs/latest/api/Search/) e
 [formatos e identificadores](https://nominatim.org/release-docs/latest/api/Output/).
 
+## Verificação territorial do registro
+
+- `POST /regions/check`: exige autenticação e recebe
+  `{ "latitude": number, "longitude": number }`.
+- Responde HTTP 200 com `allowed: true`, a região atendida e o contexto retornado
+  pelo provedor quando o bairro corresponde a uma região ativa.
+- Quando o cadastro deve ser bloqueado, responde HTTP 200 com `allowed: false`
+  e um `reason` entre `LOCATION_NOT_FOUND`, `INCONCLUSIVE_NEIGHBORHOOD`,
+  `REGION_NOT_ATTENDED` ou `EXTERNAL_FAILURE`.
+- Coordenadas inválidas ou campos adicionais retornam HTTP 400.
+
 ## Contrato de monitoramentos - HU04.1
 
 - `POST /monitorings`: autenticado; recebe `regionId`, `categoryId` ou ambos.

@@ -12,6 +12,7 @@ describe('RegionsController', () => {
     activate: vi.fn(),
     deactivate: vi.fn(),
     activateExisting: vi.fn(),
+    verifyCoordinates: vi.fn(),
   };
   let controller: RegionsController;
   let reflector: Reflector;
@@ -48,11 +49,27 @@ describe('RegionsController', () => {
     },
   );
 
-  it('delegates list, search and status changes', async () => {
+  it('allows any authenticated user to check coordinates', () => {
+    expect(reflector.get('roles', RegionsController.prototype.check)).toEqual(
+      [],
+    );
+  });
+
+  it('delegates list, search, check and status changes', async () => {
     service.findAll.mockResolvedValue([{id: 1}]);
     service.search.mockResolvedValue([{providerId: '1'}]);
     service.activate.mockResolvedValue({id: 1, isActive: true});
     service.deactivate.mockResolvedValue({id: 1, isActive: false});
+    service.verifyCoordinates.mockResolvedValue({
+      allowed: true,
+      region: {id: 1, name: 'Asa Norte'},
+      location: {
+        neighborhood: 'Asa Norte',
+        municipality: 'Brasília',
+        state: 'Distrito Federal',
+        displayAddress: 'Asa Norte, Brasília, DF',
+      },
+    });
 
     await expect(controller.findAll()).resolves.toEqual([{id: 1}]);
     await expect(controller.search('asa')).resolves.toEqual([
@@ -71,6 +88,22 @@ describe('RegionsController', () => {
     ).resolves.toEqual({
       id: 1,
       isActive: false,
+    });
+    await expect(
+      controller.check({latitude: -15.763, longitude: -47.878}),
+    ).resolves.toEqual({
+      allowed: true,
+      region: {id: 1, name: 'Asa Norte'},
+      location: {
+        neighborhood: 'Asa Norte',
+        municipality: 'Brasília',
+        state: 'Distrito Federal',
+        displayAddress: 'Asa Norte, Brasília, DF',
+      },
+    });
+    expect(service.verifyCoordinates).toHaveBeenCalledWith({
+      latitude: -15.763,
+      longitude: -47.878,
     });
   });
 });

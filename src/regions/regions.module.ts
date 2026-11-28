@@ -8,5 +8,6 @@ import {RegionsService} from './regions.service.js';
   imports: [PrismaModule, MapsModule],
   controllers: [RegionsController],
   providers: [RegionsService],
+  exports: [RegionsService],
 })
 export class RegionsModule {}
