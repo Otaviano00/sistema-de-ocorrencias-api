@@ -36,29 +36,42 @@ describe('GET /ocorrencias/:id', () => {
     await app?.close();
   });
 
-  it('returns the public occurrence details with its photo URL without authentication', async () => {
-    prisma.occurrence.findUnique.mockResolvedValue({
-      id: 248,
-      description: 'Buraco na calçada próximo à faixa de pedestres.',
-      category: {name: 'Calçadas e vias'},
-      region: {name: 'Asa Norte'},
-      latitude: -15.7472,
-      longitude: -47.8821,
-      status: 'PENDING',
-      cover: 'https://example.com/ocorrencias/248.jpg',
-      createdBy: 42,
-    });
+  it.each([
+    {scenario: 'a cover URL', cover: 'https://example.com/ocorrencias/248.jpg'},
+    {scenario: 'no cover', cover: null},
+  ])(
+    'returns public details with $scenario without authentication',
+    async ({cover}) => {
+      prisma.occurrence.findUnique.mockResolvedValue({
+        id: 248,
+        description: 'Buraco na calçada próximo à faixa de pedestres.',
+        category: {name: 'Calçadas e vias'},
+        region: {name: 'Asa Norte'},
+        latitude: -15.7472,
+        longitude: -47.8821,
+        status: 'PENDING',
+        cover,
+        createdBy: 42,
+      });
 
-    await request(app.getHttpServer()).get('/ocorrencias/248').expect(200, {
-      id: 248,
-      description: 'Buraco na calçada próximo à faixa de pedestres.',
-      category: 'Calçadas e vias',
-      region: 'Asa Norte',
-      latitude: -15.7472,
-      longitude: -47.8821,
-      status: 'PENDING',
-      cover: 'https://example.com/ocorrencias/248.jpg',
-    });
+      await request(app.getHttpServer()).get('/ocorrencias/248').expect(200, {
+        id: 248,
+        description: 'Buraco na calçada próximo à faixa de pedestres.',
+        category: 'Calçadas e vias',
+        region: 'Asa Norte',
+        latitude: -15.7472,
+        longitude: -47.8821,
+        status: 'PENDING',
+        cover,
+      });
+    },
+  );
+
+  it('returns 404 when no occurrence matches a valid ID', async () => {
+    await request(app.getHttpServer()).get('/ocorrencias/999').expect(404);
+    expect(prisma.occurrence.findUnique).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({where: {id: 999}}),
+    );
   });
 
   it.each(['0', '-1', '2147483648'])(
