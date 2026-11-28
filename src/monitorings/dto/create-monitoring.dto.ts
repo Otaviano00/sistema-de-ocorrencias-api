@@ -15,7 +15,8 @@ function HasMonitoringCriteria(options?: ValidationOptions) {
       options,
       validator: {
         validate: (_value: unknown, args) => {
-          const dto = args.object as CreateMonitoringDto;
+          const dto = args?.object as CreateMonitoringDto | undefined;
+          if (!dto) return false;
           return (
             (dto.regionId !== undefined && dto.regionId !== null) ||
             (dto.categoryId !== undefined && dto.categoryId !== null)
