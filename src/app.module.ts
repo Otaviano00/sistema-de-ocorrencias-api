@@ -8,7 +8,7 @@ import {AuthModule} from './auth/auth.module.js';
 import {CategoriesModule} from './categories/categories.module.js';
 import {RegionsModule} from './regions/regions.module.js';
 import {MonitoringsModule} from './monitorings/monitorings.module.js';
-import {OcorrenciasModule} from './ocorrencias/ocorrencias.module.js';
+import {OccurrencesModule} from './occurrences/occurrences.module.js';
 
 @Module({
   imports: [
@@ -22,7 +22,7 @@ import {OcorrenciasModule} from './ocorrencias/ocorrencias.module.js';
     CategoriesModule,
     RegionsModule,
     MonitoringsModule,
-    OcorrenciasModule,
+    OccurrencesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

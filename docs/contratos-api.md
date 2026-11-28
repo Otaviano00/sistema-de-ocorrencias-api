@@ -180,7 +180,7 @@ Os testes usam mocks e MSW, sem Nominatim real ou banco. Referências:
 
 # Detalhe de ocorrência — HU02.2
 
-`GET /ocorrencias/:id` é público. O parâmetro `id` é um inteiro de `1` a
+`GET /occurrences/:id` é público. O parâmetro `id` é um inteiro de `1` a
 `2147483647`. Para uma ocorrência existente, a API retorna HTTP 200:
 
 ```json
