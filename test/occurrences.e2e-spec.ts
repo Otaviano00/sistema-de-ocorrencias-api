@@ -1,11 +1,28 @@
 import {randomUUID} from 'node:crypto';
+import {
+  CanActivate,
+  ExecutionContext,
+  UnauthorizedException,
+  ValidationPipe,
+  type INestApplication,
+} from '@nestjs/common';
+import {AuthGuard} from '@nestjs/passport';
 import {Test} from '@nestjs/testing';
 import request from 'supertest';
-import {afterAll, describe, expect, it} from 'vitest';
+import {afterAll, beforeAll, describe, expect, it, vi} from 'vitest';
 import {AppModule} from '../src/app.module.js';
 import {PrismaService} from '../src/prisma/prisma.service.js';
 
-describe('GET /occurrences (e2e)', () => {
+class ModeratorTestGuard implements CanActivate {
+  canActivate(context: ExecutionContext) {
+    const req = context.switchToHttp().getRequest();
+    if (!req.headers.authorization) throw new UnauthorizedException();
+    req.user = {id: 2, role: 'MODERATOR'};
+    return true;
+  }
+}
+
+describe('Occurrence E2E', () => {
   const prisma = new PrismaService();
 
   afterAll(async () => {
@@ -46,6 +63,7 @@ describe('GET /occurrences (e2e)', () => {
             const {id} = await transaction.occurrence.create({
               data: {
                 ...marker,
+                title: 'Occurrence marker test fixture',
                 description: 'Occurrence marker test fixture',
                 author: {connect: {id: author.id}},
                 category: {
@@ -82,5 +100,59 @@ describe('GET /occurrences (e2e)', () => {
         throw rollback;
       }),
     ).rejects.toBe(rollback);
+  });
+
+  describe('PATCH /occurrences/:id/validate (e2e)', () => {
+    let app: INestApplication;
+    const occurrence = {findUnique: vi.fn(), update: vi.fn()};
+
+    beforeAll(async () => {
+      const module = await Test.createTestingModule({imports: [AppModule]})
+        .overrideProvider(PrismaService)
+        .useValue({occurrence})
+        .overrideGuard(AuthGuard('jwt'))
+        .useClass(ModeratorTestGuard)
+        .compile();
+      app = module.createNestApplication();
+      app.useGlobalPipes(
+        new ValidationPipe({
+          transform: true,
+          whitelist: true,
+          forbidNonWhitelisted: true,
+        }),
+      );
+      await app.init();
+    });
+
+    afterAll(async () => app.close());
+
+    it('validates a pending occurrence without changing its status', async () => {
+      occurrence.findUnique.mockResolvedValueOnce({
+        id: 1,
+        title: 'Via danificada',
+        status: 'PENDING',
+        validated: false,
+      });
+      occurrence.update.mockResolvedValueOnce({
+        id: 1,
+        title: 'Via danificada',
+        status: 'PENDING',
+        validated: true,
+      });
+
+      await request(app.getHttpServer())
+        .patch('/occurrences/1/validate')
+        .set('Authorization', 'Bearer moderator')
+        .expect(200, {
+          id: 1,
+          title: 'Via danificada',
+          status: 'PENDING',
+          validated: true,
+        });
+      expect(occurrence.update).toHaveBeenCalledExactlyOnceWith({
+        where: {id: 1},
+        data: {validated: true},
+      });
+    });
   });
 });
