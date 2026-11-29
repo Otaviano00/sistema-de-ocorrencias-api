@@ -25,7 +25,9 @@ export class OccurrencesController {
   @Get(':id')
   findById(@Param('id', ParseIntPipe) id: number) {
     if (id < 1 || id > MAX_OCCURRENCE_ID) {
-      throw new BadRequestException('ID da ocorrência fora do intervalo válido');
+      throw new BadRequestException(
+        'ID da ocorrência fora do intervalo válido',
+      );
     }
     return this.occurrencesService.findById(id);
   }
@@ -36,6 +38,7 @@ export class OccurrencesController {
     @Param('id', ParseIntPipe) id: number,
     @Body() _body: ValidateOccurrenceDto,
   ) {
+    void _body;
     return this.occurrencesService.validate(id);
   }
 }

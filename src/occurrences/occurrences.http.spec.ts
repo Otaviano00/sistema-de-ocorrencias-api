@@ -2,16 +2,12 @@ import {
   CanActivate,
   ConflictException,
   ExecutionContext,
-  ForbiddenException,
   NotFoundException,
   UnauthorizedException,
   ValidationPipe,
   type INestApplication,
 } from '@nestjs/common';
 import {AuthGuard} from '@nestjs/passport';
-import {RolesGuard} from '../auth/guard/roles.guard.js';
-import {OccurrencesController} from './occurrences.controller.js';
-import {OccurrencesService} from './occurrences.service.js';
 import {Test} from '@nestjs/testing';
 import request from 'supertest';
 import type {App} from 'supertest/types.js';
@@ -26,7 +22,10 @@ import {
   vi,
 } from 'vitest';
 import {AppModule} from '../app.module.js';
+import {RolesGuard} from '../auth/guard/roles.guard.js';
 import {PrismaService} from '../prisma/prisma.service.js';
+import {OccurrencesController} from './occurrences.controller.js';
+import {OccurrencesService} from './occurrences.service.js';
 
 describe('Occurrences HTTP', () => {
   const prisma = {occurrence: {findMany: vi.fn(), findUnique: vi.fn()}};
@@ -115,6 +114,7 @@ describe('Occurrences HTTP', () => {
       expect(prisma.occurrence.findUnique).not.toHaveBeenCalled();
     },
   );
+});
 
 class JwtTestGuard implements CanActivate {
   canActivate(context: ExecutionContext) {
@@ -172,16 +172,13 @@ describe('OccurrencesController HTTP', () => {
       .expect(401);
   });
 
-  it.each(['citizen', 'admin'])(
-    'forbids validation by %s',
-    async role => {
-      await request(app.getHttpServer())
-        .patch('/occurrences/7/validate')
-        .set('Authorization', `Bearer ${role}`)
-        .expect(403);
-      expect(service.validate).not.toHaveBeenCalled();
-    },
-  );
+  it.each(['citizen', 'admin'])('forbids validation by %s', async role => {
+    await request(app.getHttpServer())
+      .patch('/occurrences/7/validate')
+      .set('Authorization', `Bearer ${role}`)
+      .expect(403);
+    expect(service.validate).not.toHaveBeenCalled();
+  });
 
   it('allows moderators and preserves pending status in the response', async () => {
     await request(app.getHttpServer())
@@ -238,3 +235,4 @@ describe('OccurrencesController HTTP', () => {
       .set('Authorization', 'Bearer moderator')
       .expect(409);
   });
+});
