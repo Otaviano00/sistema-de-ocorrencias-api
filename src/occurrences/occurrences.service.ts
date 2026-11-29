@@ -36,7 +36,9 @@ export class OccurrencesService {
       where: {id},
       select: {
         id: true,
+        title: true,
         description: true,
+        validated: true,
         category: {select: {name: true}},
         region: {select: {name: true}},
         latitude: true,
@@ -48,7 +50,9 @@ export class OccurrencesService {
     if (!occurrence) throw new NotFoundException('Ocorrência não encontrada');
     return {
       id: occurrence.id,
+      title: occurrence.title,
       description: occurrence.description,
+      validated: occurrence.validated,
       category: occurrence.category.name,
       region: occurrence.region.name,
       latitude: occurrence.latitude,
