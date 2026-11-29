@@ -1,65 +1,72 @@
 # Diagrama de casos de uso
 
-O sistema limita-se à API NestJS. As elipses são casos de uso do ponto de vista dos
-atores, os bonecos representam usuários ou sistemas externos, e as relações entre
-casos de uso usam `<<include>>` e `<<extend>>`.
+O diagrama usa a sintaxe nativa de casos de uso do Mermaid (`usecase-beta`). A
+fronteira identifica o sistema, os atores são declarados explicitamente e os casos
+de uso aparecem como elipses.
 
 ```mermaid
-flowchart LR
-    Visitante["👤 Visitante"]
-    Cidadao["👤 Cidadão"]
-    Moderador["👤 Moderador"]
-    Administrador["👤 Administrador"]
-    Mapas["Sistema de mapas"]
-    Email["Serviço de email"]
+usecase-beta
+direction LR
+accTitle: Casos de uso da API de ocorrências
+accDescr {
+  Atores interagem com a API para consultar ocorrências,
+  realizar monitoramentos e administrar registros.
+}
 
-    subgraph Sistema["Sistema de registro e acompanhamento de ocorrências"]
-        UC01([Autenticar usuário])
-        UC02([Consultar ocorrências])
-        UC03([Consultar detalhe da ocorrência])
-        UC04([Pré-validar registro da ocorrência])
-        UC05([Verificar região atendida])
-        UC06([Selecionar categoria ativa])
-        UC07([Preparar dados da ocorrência])
-        UC08([Criar monitoramento])
-        UC09([Consultar monitoramentos])
-        UC10([Notificar nova ocorrência])
-        UC11([Validar ocorrência])
-        UC12([Concluir ocorrência])
-        UC13([Gerenciar categorias])
-        UC14([Gerenciar regiões])
-        UC15([Notificar conclusão])
-    end
+actor Visitante("Visitante")
+actor Cidadao("Cidadão")
+actor Moderador("Moderador")
+actor Administrador("Administrador")
+actor Mapas("Sistema de mapas")
+actor Email("Serviço de email")
 
-    Moderador -. "generalização" .-> Cidadao
-    Administrador -. "generalização" .-> Cidadao
+systemBoundary Sistema("Sistema de registro e acompanhamento de ocorrências")
+  UC01("Autenticar usuário")
+  UC02("Consultar ocorrências")
+  UC03("Consultar detalhe da ocorrência")
+  UC04("Pré-validar registro da ocorrência")
+  UC05("Verificar região atendida")
+  UC06("Selecionar categoria ativa")
+  UC07("Preparar dados da ocorrência")
+  UC08("Criar monitoramento")
+  UC09("Consultar monitoramentos")
+  UC10("Notificar nova ocorrência")
+  UC11("Validar ocorrência")
+  UC12("Concluir ocorrência")
+  UC13("Gerenciar categorias")
+  UC14("Gerenciar regiões")
+  UC15("Notificar conclusão")
+end
 
-    Visitante --- UC01
-    Visitante --- UC02
-    Visitante --- UC03
+Moderador --|> Cidadao
+Administrador --|> Cidadao
 
-    Cidadao --- UC02
-    Cidadao --- UC03
-    Cidadao --- UC04
-    Cidadao --- UC07
-    Cidadao --- UC08
-    Cidadao --- UC09
+Visitante --> UC01
+Visitante --> UC02
+Visitante --> UC03
 
-    Moderador --- UC11
-    Moderador --- UC12
-    Administrador --- UC13
-    Administrador --- UC14
+Cidadao --> UC02
+Cidadao --> UC03
+Cidadao --> UC04
+Cidadao --> UC07
+Cidadao --> UC08
+Cidadao --> UC09
 
-    Mapas --- UC05
-    Mapas --- UC14
-    Email --- UC10
-    Email --- UC15
+Moderador --> UC11
+Moderador --> UC12
+Administrador --> UC13
+Administrador --> UC14
 
-    UC04 -. "&lt;&lt;include&gt;&gt;" .-> UC05
-    UC04 -. "&lt;&lt;include&gt;&gt;" .-> UC06
-    UC07 -. "&lt;&lt;include&gt;&gt;" .-> UC04
-    UC10 -. "&lt;&lt;extend&gt;&gt;" .-> UC08
-    UC15 -. "&lt;&lt;extend&gt;&gt;" .-> UC12
+Mapas --> UC05
+Mapas --> UC14
+Email --> UC10
+Email --> UC15
+
+UC04 ..> : include UC05
+UC04 ..> : include UC06
+UC07 ..> : include UC04
+UC10 ..> : extend UC08
+UC15 ..> : extend UC12
 ```
 
 ## Leitura das relações
