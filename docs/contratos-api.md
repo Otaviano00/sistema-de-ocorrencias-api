@@ -168,6 +168,61 @@ Os testes usam mocks e MSW, sem Nominatim real ou banco. Referências:
   `REGION_NOT_ATTENDED` ou `EXTERNAL_FAILURE`.
 - Coordenadas inválidas ou campos adicionais retornam HTTP 400.
 
+## Pré-validação territorial e de categoria - HU01.2
+
+- `GET /categories/active`: exige autenticação e retorna somente categorias com
+  `isActive: true`, ordenadas por nome. A listagem administrativa pública
+  `GET /categories` permanece inalterada e continua incluindo categorias inativas.
+- `POST /occurrence-registration/preflight`: exige autenticação e recebe:
+
+```json
+{
+  "latitude": -15.763,
+  "longitude": -47.878,
+  "categoryId": 2
+}
+```
+
+Os três campos são obrigatórios. Latitude e longitude seguem os limites WGS84,
+`categoryId` deve ser inteiro positivo e campos adicionais são rejeitados com
+HTTP 400. A categoria é validada antes da consulta territorial: identificador
+inexistente retorna HTTP 404 e categoria inativa retorna HTTP 400.
+
+A resposta de sucesso usa HTTP 200:
+
+```json
+{
+  "allowed": true,
+  "region": {
+    "id": 1,
+    "providerId": "123",
+    "name": "Asa Norte",
+    "municipality": "Brasília",
+    "state": "Distrito Federal",
+    "isActive": true
+  },
+  "category": {"id": 2, "name": "Buraco na via", "isActive": true},
+  "location": {
+    "neighborhood": "Asa Norte",
+    "municipality": "Brasília",
+    "state": "Distrito Federal",
+    "displayAddress": "Asa Norte, Brasília, Distrito Federal, Brasil"
+  }
+}
+```
+
+Uma região não atendida, inativa, não encontrada ou inconclusiva, e falha externa
+sem confirmação territorial retornam HTTP 422. O corpo preserva `allowed: false`,
+`reason` e `message` de `RegionsService.verifyCoordinates`, além do contexto
+geográfico quando disponível.
+
+`OccurrenceRegistrationService` é exportado para módulos de cadastro definitivo.
+Eles devem chamar `validateForRegistration(dto)` imediatamente antes da criação
+para repetir a consulta territorial e a validação da categoria. O retorno contém
+somente coordenadas originais e os `regionId`/`categoryId` persistíveis confirmados
+pelo backend, evitando confiar em identificadores ou uma pré-validação anterior
+enviados pela interface.
+
 ## Contrato de monitoramentos - HU04.1
 
 - `POST /monitorings`: autenticado; recebe `regionId`, `categoryId` ou ambos.

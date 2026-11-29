@@ -1,7 +1,6 @@
 import {
   CanActivate,
   ExecutionContext,
-  ForbiddenException,
   INestApplication,
   UnauthorizedException,
   ValidationPipe,
@@ -26,18 +25,13 @@ class JwtTestGuard implements CanActivate {
   }
 }
 
-class AdminRolesTestGuard implements CanActivate {
-  canActivate(context: ExecutionContext) {
-    const role = context.switchToHttp().getRequest().user?.role;
-    if (role !== 'ADMIN') throw new ForbiddenException();
-    return true;
-  }
-}
-
 describe('CategoriesController HTTP authorization', () => {
   let app: INestApplication;
   const service = {
     findAll: vi.fn().mockResolvedValue([]),
+    findAllActive: vi
+      .fn()
+      .mockResolvedValue([{id: 1, name: 'Buraco', isActive: true}]),
     create: vi
       .fn()
       .mockImplementation(dto => ({id: 1, ...dto, isActive: true})),
@@ -54,8 +48,6 @@ describe('CategoriesController HTTP authorization', () => {
     })
       .overrideGuard(AuthGuard('jwt'))
       .useClass(JwtTestGuard)
-      .overrideGuard(RolesGuard)
-      .useClass(AdminRolesTestGuard)
       .compile();
 
     app = module.createNestApplication();
@@ -73,6 +65,14 @@ describe('CategoriesController HTTP authorization', () => {
 
   it('keeps category listing public', async () => {
     await request(app.getHttpServer()).get('/categories').expect(200, []);
+  });
+
+  it('requires authentication and returns only active categories', async () => {
+    await request(app.getHttpServer()).get('/categories/active').expect(401);
+    await request(app.getHttpServer())
+      .get('/categories/active')
+      .set('Authorization', 'Bearer citizen')
+      .expect(200, [{id: 1, name: 'Buraco', isActive: true}]);
   });
 
   it.each(['post', 'patch'] as const)(
