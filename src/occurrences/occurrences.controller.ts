@@ -1,3 +1,4 @@
+import {ApiBearerAuth, ApiOperation, ApiTags} from '@nestjs/swagger';
 import {
   BadRequestException,
   Body,
@@ -13,16 +14,19 @@ import {OccurrencesService} from './occurrences.service.js';
 
 const MAX_OCCURRENCE_ID = 2_147_483_647;
 
+@ApiTags('ocorrências')
 @Controller('occurrences')
 export class OccurrencesController {
   constructor(private readonly occurrencesService: OccurrencesService) {}
 
   @Get()
+  @ApiOperation({summary: 'Listar ocorrências'})
   findAll() {
     return this.occurrencesService.findAll();
   }
 
   @Get(':id')
+  @ApiOperation({summary: 'Consultar ocorrência'})
   findById(@Param('id', ParseIntPipe) id: number) {
     if (id < 1 || id > MAX_OCCURRENCE_ID) {
       throw new BadRequestException(
@@ -33,6 +37,8 @@ export class OccurrencesController {
   }
 
   @Patch(':id/validate')
+  @ApiBearerAuth()
+  @ApiOperation({summary: 'Validar ocorrência'})
   @Auth('MODERATOR')
   validate(
     @Param('id', ParseIntPipe) id: number,
@@ -43,6 +49,8 @@ export class OccurrencesController {
   }
 
   @Patch(':id/conclude')
+  @ApiBearerAuth()
+  @ApiOperation({summary: 'Concluir ocorrência'})
   @Auth('MODERATOR')
   conclude(
     @Param('id', ParseIntPipe) id: number,

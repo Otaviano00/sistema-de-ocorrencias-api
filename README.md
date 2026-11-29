@@ -26,7 +26,8 @@ O desenvolvimento adota metodologias ágeis (**Scrum**, **Kanban** e **XP**), al
 * **Linter / Verificador de Estilo:** `ESLint` + `Prettier`
 * **Framework de Testes:** `Vitest`
 * **Cobertura de Código (meta ≥ 80%):** `@vitest/coverage-v8` (relatório `coverage/lcov.info`)
-* **Gerador de Documentação:**
+* **Gerador de Documentação:** `@compodoc/compodoc`
+* **Documentação da API:** OpenAPI/Swagger, exposta em `/swagger`
 * **Gestão e Controle de Versão:** `Git` e `Github`
 * **Apoio de IAs e Ferramentas Auxiliares:** `Gemini`
 
@@ -71,7 +72,17 @@ Depois do `make up`:
 | ---------- | -------- |
 | Front-end  | <http://localhost:4200> |
 | API        | <http://localhost:3000> |
+| Swagger UI | <http://localhost:3000/swagger> |
 | PostgreSQL | `localhost:5432` (usuário `postgres`, senha `postgres`, banco `ocorrencias`) |
+
+A documentação estática do código é gerada com Compodoc:
+
+```bash
+make docs
+```
+
+O resultado fica em `documentation/` e não é versionado. Para consultar durante
+o desenvolvimento, abra `documentation/index.html` no navegador.
 
 **Hot-reload:** salve qualquer arquivo em `src/` e a API reinicia sozinha (o mesmo vale para o front-end).
 
