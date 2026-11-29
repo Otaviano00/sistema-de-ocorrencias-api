@@ -1,85 +1,85 @@
-# Diagrama de caso de uso
+# Diagrama de casos de uso
 
-O diagrama apresenta as capacidades expostas atualmente pela API e os atores
-externos necessários. O cadastro definitivo de ocorrências foi omitido porque a
-implementação atual oferece somente pré-validação e preparação interna dos dados.
+O sistema limita-se à API NestJS. As elipses são casos de uso do ponto de vista dos
+atores, os bonecos representam usuários ou sistemas externos, e as relações entre
+casos de uso usam `<<include>>` e `<<extend>>`.
 
 ```mermaid
 flowchart LR
-    visitor([Visitante])
-    citizen([Cidadão autenticado])
-    moderator([Moderador])
-    admin([Administrador])
-    maps([Provedor de mapas])
-    email([Serviço de email])
+    Visitante["👤 Visitante"]
+    Cidadao["👤 Cidadão"]
+    Moderador["👤 Moderador"]
+    Administrador["👤 Administrador"]
+    Mapas["Sistema de mapas"]
+    Email["Serviço de email"]
 
-    subgraph api[Sistema de ocorrências - API]
-        login([Autenticar usuário])
-        listOccurrences([Consultar ocorrências no mapa])
-        occurrenceDetail([Consultar detalhe de ocorrência])
-        listRegions([Consultar regiões])
-        listCategories([Consultar categorias])
-        activeCategories([Consultar categorias ativas])
-        checkArea([Verificar atendimento territorial])
-        preflight([Pré-validar cadastro de ocorrência])
-        prepare([Preparar dados de ocorrência])
-        createMonitoring([Criar monitoramento])
-        listMonitorings([Listar monitoramentos])
-        monitoringDetail([Consultar monitoramento próprio])
-        validate([Validar ocorrência])
-        conclude([Concluir ocorrência])
-        searchRegion([Pesquisar região no provedor])
-        activateRegion([Ativar região])
-        updateRegion([Alterar status da região])
-        createCategory([Criar categoria])
-        updateCategory([Alterar categoria])
-        notifyNew([Notificar nova ocorrência monitorada])
-        notifyCompletion([Notificar conclusão])
+    subgraph Sistema["Sistema de registro e acompanhamento de ocorrências"]
+        UC01([Autenticar usuário])
+        UC02([Consultar ocorrências])
+        UC03([Consultar detalhe da ocorrência])
+        UC04([Pré-validar registro da ocorrência])
+        UC05([Verificar região atendida])
+        UC06([Selecionar categoria ativa])
+        UC07([Preparar dados da ocorrência])
+        UC08([Criar monitoramento])
+        UC09([Consultar monitoramentos])
+        UC10([Notificar nova ocorrência])
+        UC11([Validar ocorrência])
+        UC12([Concluir ocorrência])
+        UC13([Gerenciar categorias])
+        UC14([Gerenciar regiões])
+        UC15([Notificar conclusão])
     end
 
-    visitor --> login
-    visitor --> listOccurrences
-    visitor --> occurrenceDetail
-    visitor --> listRegions
-    visitor --> listCategories
+    Moderador -. "generalização" .-> Cidadao
+    Administrador -. "generalização" .-> Cidadao
 
-    citizen --> activeCategories
-    citizen --> checkArea
-    citizen --> preflight
-    citizen --> prepare
-    citizen --> createMonitoring
-    citizen --> listMonitorings
-    citizen --> monitoringDetail
+    Visitante --- UC01
+    Visitante --- UC02
+    Visitante --- UC03
 
-    moderator --> validate
-    moderator --> conclude
+    Cidadao --- UC02
+    Cidadao --- UC03
+    Cidadao --- UC04
+    Cidadao --- UC07
+    Cidadao --- UC08
+    Cidadao --- UC09
 
-    admin --> searchRegion
-    admin --> activateRegion
-    admin --> updateRegion
-    admin --> createCategory
-    admin --> updateCategory
+    Moderador --- UC11
+    Moderador --- UC12
+    Administrador --- UC13
+    Administrador --- UC14
 
-    checkArea --> maps
-    preflight --> maps
-    searchRegion --> maps
-    notifyNew --> email
-    notifyCompletion --> email
+    Mapas --- UC05
+    Mapas --- UC14
+    Email --- UC10
+    Email --- UC15
 
-    preflight -. inclui .-> activeCategories
-    preflight -. inclui .-> checkArea
-    prepare -. inclui .-> preflight
-    conclude -. estende .-> notifyCompletion
-
-    moderator -. papel protegido .-> citizen
-    admin -. papel protegido .-> citizen
+    UC04 -. "&lt;&lt;include&gt;&gt;" .-> UC05
+    UC04 -. "&lt;&lt;include&gt;&gt;" .-> UC06
+    UC07 -. "&lt;&lt;include&gt;&gt;" .-> UC04
+    UC10 -. "&lt;&lt;extend&gt;&gt;" .-> UC08
+    UC15 -. "&lt;&lt;extend&gt;&gt;" .-> UC12
 ```
 
-## Observações
+## Leitura das relações
 
-- `Autenticar usuário` emite o token JWT usado nas operações protegidas.
-- Monitoramentos são criados a partir de região, categoria ou ambos.
-- A consulta de ocorrências e seu detalhe é pública.
-- Validação e conclusão exigem papel `MODERATOR`.
-- Administração de categorias e regiões exige papel `ADMIN`.
-- O provedor de mapas é um sistema externo; o serviço de email também é externo.
+- `Pré-validar registro da ocorrência` inclui a verificação da região atendida e a
+  seleção de uma categoria ativa.
+- `Preparar dados da ocorrência` inclui a pré-validação. É um serviço interno;
+  a API ainda não publica o cadastro definitivo.
+- A notificação de conclusão estende a conclusão somente quando existe um
+  notificador configurado.
+- A notificação de novas ocorrências estende o monitoramento quando uma nova
+  ocorrência é persistida por um fluxo consumidor.
+
+## Atores
+
+| Ator | Permissões representadas |
+| --- | --- |
+| Visitante | Login e consultas públicas |
+| Cidadão | Operações autenticadas de consulta e monitoramento |
+| Moderador | Capacidades do cidadão, validação e conclusão |
+| Administrador | Capacidades do cidadão e parametrização de categorias e regiões |
+| Sistema de mapas | Geocodificação reversa e busca de regiões |
+| Serviço de email | Entrega de notificações |

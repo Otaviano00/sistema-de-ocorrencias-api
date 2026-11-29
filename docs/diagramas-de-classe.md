@@ -1,242 +1,224 @@
-# Diagramas de classe
+# Diagrama de classes
 
-## Modelo de domínio persistido
+O diagrama utiliza os elementos do modelo de classes UML apresentados em
+`UML-class_diagram.ppt`: cada classe possui nome, atributos e operações; as
+associações informam multiplicidade nas duas extremidades.
+
+## Modelo conceitual do domínio
 
 ```mermaid
 classDiagram
-    class User {
-        +int id
-        +string name
-        +string email
-        +string passwordHash
-        +UserRole role
+    direction LR
+
+    class Usuario {
+        -id: int
+        -nome: string
+        -email: string
+        -hashSenha: string
+        -papel: UserRole
+        +autenticar(senha: string) boolean
+        +podeModeradar() boolean
+        +podeAdministrar() boolean
     }
 
-    class Region {
-        +int id
-        +string providerId
-        +string name
-        +string municipality
-        +string state
-        +bool isActive
-    }
-
-    class Category {
-        +int id
-        +string name
-        +bool isActive
-    }
-
-    class Occurrence {
-        +int id
-        +string title
-        +OccurrenceStatus status
-        +bool validated
-        +string description
-        +string cover
-        +float latitude
-        +float longitude
-        +DateTime createdAt
-        +DateTime concludedAt
-    }
-
-    class FollowUp {
-        +int id
-        +int userId
-        +int regionId
-        +int categoryId
-        +int occurrenceId
-        +bool isActive
-        +DateTime createdAt
-    }
-
-    class UserRole {
+    class PapelUsuario {
         <<enumeration>>
         CITIZEN
         MODERATOR
         ADMIN
     }
 
-    class OccurrenceStatus {
+    class Categoria {
+        -id: int
+        -nome: string
+        -ativa: boolean
+        +ativar() void
+        +renomear(nome: string) void
+        +estaAtiva() boolean
+    }
+
+    class Regiao {
+        -id: int
+        -providerId: string
+        -nome: string
+        -municipio: string
+        -estado: string
+        -ativa: boolean
+        +ativar() void
+        +desativar() void
+        +correspondeAoBairro(nome: string) boolean
+    }
+
+    class Ocorrencia {
+        -id: int
+        -titulo: string
+        -descricao: string
+        -foto: string
+        -latitude: double
+        -longitude: double
+        -validada: boolean
+        -status: StatusOcorrencia
+        -criadaEm: DateTime
+        -concluidaEm: DateTime
+        +validar() void
+        +concluir(instante: DateTime) void
+        +podeSerConcluida() boolean
+    }
+
+    class StatusOcorrencia {
         <<enumeration>>
         PENDING
         CONCLUDED
     }
 
-    User "1" --> "0..*" Occurrence : cria
-    Region "1" --> "0..*" Occurrence : localiza
-    Category "1" --> "0..*" Occurrence : classifica
-    User "1" --> "0..*" FollowUp : possui
-    Region "0..1" --> "0..*" FollowUp : filtra
-    Category "0..1" --> "0..*" FollowUp : filtra
-    Occurrence "0..1" --> "0..*" FollowUp : acompanha
-    User --> UserRole
-    Occurrence --> OccurrenceStatus
+    class Acompanhamento {
+        -id: int
+        -usuarioId: int
+        -regiaoId: int
+        -categoriaId: int
+        -ocorrenciaId: int
+        -ativo: boolean
+        -criadoEm: DateTime
+        +corresponde(ocorrencia: Ocorrencia) boolean
+        +desativar() void
+    }
+
+    class Notificacao {
+        -assunto: string
+        -mensagem: string
+        +enviar() void
+    }
+
+    Usuario "1" -- "0..*" Ocorrencia : registra
+    Categoria "1" -- "0..*" Ocorrencia : classifica
+    Regiao "1" -- "0..*" Ocorrencia : localiza
+    Usuario "1" -- "0..*" Acompanhamento : configura
+    Acompanhamento "0..*" -- "0..1" Ocorrencia : acompanha
+    Acompanhamento "0..*" -- "0..1" Categoria : filtra por
+    Acompanhamento "0..*" -- "0..1" Regiao : filtra por
+    Usuario "1" -- "0..*" Notificacao : recebe
+    Notificacao ..> Ocorrencia : descreve
+    Usuario --> PapelUsuario
+    Ocorrencia --> StatusOcorrencia
 ```
 
-## Serviços e dependências da aplicação
+## Classes de serviço da API
 
 ```mermaid
 classDiagram
-    class AuthController {
-        +login(LoginDto)
-    }
-
-    class AuthService {
-        +login(LoginDto)
-    }
-
-    class OccurrenceRegistrationController {
-        +preflight(PreflightOccurrenceRegistrationDto)
-    }
+    direction LR
 
     class OccurrenceRegistrationService {
-        +preflight(PreflightOccurrenceRegistrationDto)
-        +validateForRegistration(PreflightOccurrenceRegistrationDto)
-        +prepareOccurrence(CreateOccurrenceDto)
-    }
-
-    class OccurrencesController {
-        +findAll()
-        +findById(int id)
-        +validate(int id)
-        +conclude(int id)
-    }
-
-    class OccurrencesService {
-        +findAll()
-        +findById(int id)
-        +validate(int id)
-        +conclude(int id)
-    }
-
-    class MonitoringsController {
-        +create(int userId, CreateMonitoringDto dto)
-        +findAll(int userId)
-        +findOne(int userId, int id)
-    }
-
-    class MonitoringsService {
-        +create(int userId, CreateMonitoringDto dto)
-        +notifyOnNewOccurrence(NewOccurrence occurrence)
-        +findAllByUser(int userId)
-        +findOneByUser(int userId, int id)
-    }
-
-    class RegionsService {
-        +findAll()
-        +search(string query)
-        +verifyCoordinates(VerifyRegionCoordinatesDto dto)
-        +activate(ActivateRegionDto dto)
-        +activateExisting(int id)
-        +deactivate(int id)
+        -regions: RegionsService
+        -categories: CategoriesService
+        +preflight(dto: PreflightOccurrenceRegistrationDto)
+        +validateForRegistration(dto: PreflightOccurrenceRegistrationDto)
+        +prepareOccurrence(dto: CreateOccurrenceDto) PreparedOccurrence
     }
 
     class CategoriesService {
+        -prisma: PrismaService
         +findAll()
         +findAllActive()
-        +findActiveById(int id)
-        +create(CategoryNameDto dto)
-        +update(int id, CategoryNameDto dto)
+        +findActiveById(id: int)
+        +create(dto: CategoryNameDto)
+        +update(id: int, dto: CategoryNameDto)
     }
 
-    class NotificationService {
-        +sendNotification(int userId, string subject, string message)
+    class RegionsService {
+        -prisma: PrismaService
+        -maps: MapasService
+        +findAll()
+        +search(query: string)
+        +verifyCoordinates(coordinates: Coordinates)
+        +activate(dto: ActivateRegionDto)
+        +activateExisting(id: int)
+        +deactivate(id: int)
+        -updateStatus(id: int, isActive: boolean)
     }
 
-    class EmailService {
-        +sendEmail(string to, string subject, string message)
+    class OccurrencesService {
+        -prisma: PrismaService
+        -notifier: OccurrenceNotifier
+        +findAll()
+        +findById(id: int)
+        +validate(id: int)
+        +conclude(id: int)
+    }
+
+    class MonitoringsService {
+        -prisma: PrismaService
+        -notificationService: NotificationService
+        +create(userId: int, dto: CreateMonitoringDto)
+        +notifyOnNewOccurrence(occurrence: NewOccurrence)
+        +findAllByUser(userId: int)
+        +findOneByUser(userId: int, id: int)
     }
 
     class MapasService {
-        +reverseGeocode(Coordinates coordinates)
-        +searchRegions(string query)
+        -cache: Map
+        -provider: MapProvider
+        +searchRegions(query: string) Promise
+        +reverseGeocode(coordinates: Coordinates) Promise
+    }
+
+    class MapProvider {
+        <<abstract>>
+        +searchRegions(query: string) Promise
+        +reverseGeocode(coordinates: Coordinates) Promise
+    }
+
+    class NominatimProvider {
+        +searchRegions(query: string) Promise
+        +reverseGeocode(coordinates: Coordinates) Promise
+    }
+
+    class NotificationService {
+        -prisma: PrismaService
+        -emailService: EmailService
+        +sendNotification(userId: int, subject: string, message: string)
+    }
+
+    class EmailService {
+        +sendEmail(to: string, subject: string, message: string)
+    }
+
+    class PrismaService {
+        +occurrence
+        +region
+        +category
+        +followUp
+        +user
     }
 
     class OccurrenceNotifier {
         <<interface>>
-        +notifyCompletion(int userId, string title) Promise~void~
+        +notifyCompletion(userId: int, title: string) Promise
     }
 
-    class PrismaService
-    class UserService
-
-    AuthController --> AuthService
-    AuthService --> UserService
-    OccurrenceRegistrationController --> OccurrenceRegistrationService
     OccurrenceRegistrationService --> RegionsService
     OccurrenceRegistrationService --> CategoriesService
-    OccurrencesController --> OccurrencesService
+    RegionsService --> PrismaService
+    RegionsService --> MapasService
+    CategoriesService --> PrismaService
     OccurrencesService --> PrismaService
     OccurrencesService ..> OccurrenceNotifier : opcional
-    MonitoringsController --> MonitoringsService
     MonitoringsService --> PrismaService
     MonitoringsService --> NotificationService
+    MapasService o-- MapProvider
+    NominatimProvider --|> MapProvider
     NotificationService --> PrismaService
     NotificationService --> EmailService
-    RegionsService --> MapasService
-    RegionsService --> PrismaService
-    CategoriesService --> PrismaService
 ```
 
-## Classes e contratos de transporte de mapas
+## Correspondência com o banco de dados
 
-```mermaid
-classDiagram
-    class MapProvider {
-        <<interface>>
-        +reverseGeocode(Coordinates coordinates) Promise~MapLookupResult~
-        +searchRegions(string query) Promise~RecognizedRegion[]~
-    }
+`Usuario`, `Categoria`, `Regiao`, `Ocorrencia` e `Acompanhamento` representam as
+entidades Prisma `User`, `Category`, `Region`, `Occurrence` e `FollowUp`.
+`Acompanhamento` também representa assinatura por ocorrência, porque o modelo
+`FollowUp` aceita `occurrenceId` ou critérios de região e categoria.
 
-    class NominatimProvider {
-        +reverseGeocode(Coordinates coordinates) Promise~MapLookupResult~
-        +searchRegions(string query) Promise~RecognizedRegion[]~
-    }
-
-    class MapasService {
-        +reverseGeocode(Coordinates coordinates) Promise~MapLookupResult~
-        +searchRegions(string query) Promise~RecognizedRegion[]~
-    }
-
-    class Coordinates {
-        <<data structure>>
-        +number latitude
-        +number longitude
-    }
-
-    class MapLookupResult {
-        <<union>>
-        +bool success
-        +GeographicLocation location
-        +string code
-    }
-
-    class GeographicLocation {
-        <<data structure>>
-        +Coordinates coordinates
-        +string provider
-        +string displayAddress
-        +NeighborhoodCandidate neighborhood
-        +string municipality
-        +string state
-        +string stateCode
-        +string countryCode
-    }
-
-    class RecognizedRegion {
-        <<data structure>>
-        +string providerId
-        +string name
-        +string municipality
-        +string state
-    }
-
-    NominatimProvider ..|> MapProvider
-    MapasService --> MapProvider
-    MapasService ..> Coordinates
-    MapProvider ..> MapLookupResult
-    MapProvider ..> RecognizedRegion
-    MapLookupResult ..> GeographicLocation
-    GeographicLocation --> Coordinates
-```
+As operações `autenticar`, `ativar`, `validar` e `concluir` são responsabilidades
+de domínio representadas pelos serviços da API. O Prisma concentra a persistência;
+por isso, entidades e serviços aparecem separados para não tratar tabelas como se
+fossem a mesma coisa que os objetos de aplicação.

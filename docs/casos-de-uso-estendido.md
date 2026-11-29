@@ -1,114 +1,139 @@
 # Casos de uso estendidos
 
-## UC01 - Pré-validar registro de ocorrência
+Os casos de uso abaixo descrevem o comportamento observável da API em formato
+tabular. A numeração dos fluxos permite identificar onde ocorre cada alternativa
+ou exceção.
 
-```mermaid
-flowchart TD
-    A([Início]) --> B{Token JWT válido?}
-    B -- não --> B1[HTTP 401]
-    B -- sim --> C[Receber latitude, longitude e categoryId]
-    C --> D{DTO válido?}
-    D -- não --> D1[HTTP 400: coordenadas ou identificador inválidos]
-    D -- sim --> E[Buscar categoria pelo identificador]
-    E --> F{Categoria existe?}
-    F -- não --> F1[HTTP 404]
-    F -- sim --> G{Categoria está ativa?}
-    G -- não --> G1[HTTP 400]
-    G -- sim --> H[Consultar geocodificação reversa]
-    H --> I{Região é confirmadamente atendida?}
-    I -- não --> I1[HTTP 422 com motivo territorial]
-    I -- sim --> J[Retornar região, categoria e localização confirmadas]
-    J --> K([Fim])
-```
+## UC01 - Autenticar usuário
 
-### Especificação
-
-| Campo | Conteúdo |
+| Campo | Descrição |
 | --- | --- |
-| Ator principal | Usuário autenticado |
-| Objetivo | Confirmar categoria ativa e cobertura territorial antes do cadastro |
-| Pré-condições | Token JWT válido |
-| Entrada | `latitude`, `longitude`, `categoryId` |
-| Pós-condição de sucesso | Dados confiáveis de região, categoria e localização |
-| Gatilho HTTP | `POST /occurrence-registration/preflight` |
+| **Identificador** | UC01 |
+| **Nome** | Autenticar usuário |
+| **Ator principal** | Visitante |
+| **Objetivo** | Obter um token de acesso para utilizar operações protegidas. |
+| **Pré-condições** | Existe uma conta cadastrada e a API está disponível. |
+| **Pós-condições de sucesso** | A API emite um token JWT com a identidade e o papel do usuário. |
+| **Gatilho** | `POST /auth/login` com email e senha. |
+| **Relacionamentos** | Nenhum. |
 
-### Fluxos alternativos
+### Fluxo principal
 
-- **A1 - Categoria inexistente:** retorna `404` antes de consultar o provedor de mapas.
-- **A2 - Categoria inativa:** retorna `400` antes de consultar o provedor.
-- **A3 - Coordenada sem resultado:** retorna `422` com o motivo territorial.
-- **A4 - Bairro inconclusivo ou região não atendida:** retorna `422`.
-- **A5 - Provedor indisponível:** retorna `422` quando a cobertura não pode ser confirmada.
+| Passo | Ação do ator | Resposta do sistema |
+| ---: | --- | --- |
+| 1 | Informa email e senha. | Recebe o DTO de autenticação. |
+| 2 | - | Valida o formato dos campos. |
+| 3 | - | Localiza o usuário por email. |
+| 4 | - | Compara a senha informada com o hash armazenado. |
+| 5 | - | Emite o token JWT e retorna o resultado da autenticação. |
 
-## UC02 - Concluir ocorrência
+### Fluxos alternativos e exceções
 
-```mermaid
-flowchart TD
-    A([Início]) --> B{Token de moderador?}
-    B -- não --> B1[HTTP 401 ou 403]
-    B -- sim --> C{ID é válido?}
-    C -- não --> C1[HTTP 400]
-    C -- sim --> D[Atualizar ocorrências pendentes e validadas]
-    D --> E{Uma ocorrência foi atualizada?}
-    E -- sim --> F[Definir status CONCLUDED e concludedAt]
-    E -- não --> G{Ocorrência existe?}
-    G -- não --> G1[HTTP 404]
-    G -- sim --> H[HTTP 409: já concluída ou ainda não validada]
-    F --> I{Notificador configurado?}
-    I -- sim --> J[Notificar em best-effort]
-    I -- não --> K[Seguir sem notificação]
-    J --> L[Retornar ocorrência concluída]
-    K --> L
-    L --> M([Fim])
-```
+| Referência | Condição | Resultado |
+| --- | --- | --- |
+| A1 - passo 2 | Dados possuem formato inválido. | Retorna HTTP 400. |
+| E1 - passo 3 | Usuário não localizado. | Retorna HTTP 401 sem informar qual campo falhou. |
+| E2 - passo 4 | Senha não confere. | Retorna HTTP 401. |
 
-### Especificação
+## UC04 - Pré-validar registro da ocorrência
 
-| Campo | Conteúdo |
+| Campo | Descrição |
 | --- | --- |
-| Ator principal | Moderador autenticado |
-| Objetivo | Encerrar uma ocorrência previamente validada |
-| Pré-condições | A ocorrência existe, está `PENDING` e `validated: true` |
-| Pós-condição de sucesso | Status `CONCLUDED`, data de conclusão preenchida |
-| Gatilho HTTP | `PATCH /occurrences/:id/conclude` sem corpo |
-| Regra transacional | A notificação não pode desfazer a conclusão persistida |
+| **Identificador** | UC04 |
+| **Nome** | Pré-validar registro da ocorrência |
+| **Ator principal** | Cidadão autenticado |
+| **Atores secundários** | Sistema de mapas |
+| **Objetivo** | Confirmar categoria ativa e região atendida antes do cadastro. |
+| **Pré-condições** | O usuário possui token JWT válido. |
+| **Pós-condições de sucesso** | Região, categoria e contexto geográfico confirmados são retornados. |
+| **Pós-condições de falha** | Nenhuma ocorrência é persistida. |
+| **Gatilho** | `POST /occurrence-registration/preflight`. |
+| **Relacionamentos** | Inclui UC05 e UC06. |
 
-### Fluxos alternativos
+### Fluxo principal
 
-- **A1 - Não encontrada:** retorna `404`.
-- **A2 - Já concluída ou não validada:** retorna `409`.
-- **A3 - Campos no corpo:** retorna `400`.
-- **A4 - Notificação falha:** o erro é ignorado e a conclusão permanece válida.
+| Passo | Ação do ator | Resposta do sistema |
+| ---: | --- | --- |
+| 1 | Envia latitude, longitude e `categoryId`. | Recebe os dados e valida o token. |
+| 2 | - | Valida o DTO e rejeita campos adicionais. |
+| 3 | - | Localiza a categoria pelo identificador. |
+| 4 | - | Verifica que a categoria está ativa. |
+| 5 | - | Executa UC05 para verificar a região atendida. |
+| 6 | - | Retorna categoria, região e localização confirmadas. |
 
-## UC03 - Criar monitoramento
+### Fluxos alternativos e exceções
 
-```mermaid
-flowchart TD
-    A([Início]) --> B{Usuário autenticado?}
-    B -- não --> B1[HTTP 401]
-    B -- sim --> C[Receber regionId e/ou categoryId]
-    C --> D{Ao menos um critério informado?}
-    D -- não --> D1[HTTP 400]
-    D -- sim --> E{Região informada existe e está ativa?}
-    E -- não --> E1[HTTP 400 ou 404]
-    E -- sim --> F{Categoria informada existe e está ativa?}
-    F -- não --> F1[HTTP 400 ou 404]
-    F -- sim --> G{Combinação já está ativa para o usuário?}
-    G -- sim --> G1[HTTP 409]
-    G -- não --> H[Persistir monitoramento ativo]
-    H --> I([Retornar monitoramento])
-```
+| Referência | Condição | Resultado |
+| --- | --- | --- |
+| A1 - passo 2 | Latitude, longitude ou identificador fora do formato aceito. | Retorna HTTP 400. |
+| E1 - passo 3 | Categoria inexistente. | Retorna HTTP 404. |
+| E2 - passo 4 | Categoria inativa. | Retorna HTTP 400. |
+| E3 - passo 5 | Endereço não encontrado, bairro inconclusivo, região não atendida ou falha externa. | Retorna HTTP 422 com `reason`, `message` e contexto disponível. |
 
-### Especificação
+## UC08 - Criar monitoramento
 
-| Campo | Conteúdo |
+| Campo | Descrição |
 | --- | --- |
-| Ator principal | Usuário autenticado |
-| Objetivo | Acompanhar futuras ocorrências por região e/ou categoria |
-| Pré-condições | Critérios existentes e ativos |
-| Pós-condição de sucesso | Monitoramento ativo associado ao usuário |
-| Gatilho HTTP | `POST /monitorings` |
+| **Identificador** | UC08 |
+| **Nome** | Criar monitoramento |
+| **Ator principal** | Cidadão autenticado |
+| **Objetivo** | Acompanhar futuras ocorrências por região, categoria ou ambos. |
+| **Pré-condições** | O usuário possui token JWT válido. |
+| **Pós-condições de sucesso** | Existe um monitoramento ativo associado ao usuário. |
+| **Gatilho** | `POST /monitorings`. |
+| **Relacionamentos** | Pode ser estendido por UC10 após a persistência de uma nova ocorrência. |
 
-Quando uma ocorrência é persistida por um fluxo consumidor, o serviço interno pode
-buscar monitoramentos correspondentes, deduplicar usuários e enviar uma
-notificação por email para cada destinatário.
+### Fluxo principal
+
+| Passo | Ação do ator | Resposta do sistema |
+| ---: | --- | --- |
+| 1 | Envia `regionId`, `categoryId` ou ambos. | Identifica o usuário pelo token. |
+| 2 | - | Verifica que ao menos um critério foi informado. |
+| 3 | - | Confirma que a região informada existe e está ativa. |
+| 4 | - | Confirma que a categoria informada existe e está ativa. |
+| 5 | - | Procura combinação equivalente já ativa para o usuário. |
+| 6 | - | Persiste o novo monitoramento ativo. |
+
+### Fluxos alternativos e exceções
+
+| Referência | Condição | Resultado |
+| --- | --- | --- |
+| A1 - passo 2 | Nenhum critério foi informado. | Retorna HTTP 400. |
+| E1 - passos 3 e 4 | Região ou categoria não existe. | Retorna HTTP 404. |
+| E2 - passos 3 e 4 | Região ou categoria está inativa. | Retorna HTTP 400. |
+| E3 - passo 5 | Já existe a mesma combinação ativa. | Retorna HTTP 409. |
+
+## UC12 - Concluir ocorrência
+
+| Campo | Descrição |
+| --- | --- |
+| **Identificador** | UC12 |
+| **Nome** | Concluir ocorrência |
+| **Ator principal** | Moderador autenticado |
+| **Atores secundários** | Serviço de email, quando o notificador está configurado |
+| **Objetivo** | Marcar como concluída uma ocorrência validada. |
+| **Pré-condições** | A ocorrência existe, está `PENDING` e possui `validated: true`. |
+| **Pós-condições de sucesso** | O status passa para `CONCLUDED` e `concludedAt` recebe a data da transição. |
+| **Gatilho** | `PATCH /occurrences/:id/conclude` sem corpo. |
+| **Relacionamentos** | Pode ser estendido por UC15. |
+
+### Fluxo principal
+
+| Passo | Ação do ator | Resposta do sistema |
+| ---: | --- | --- |
+| 1 | Informa o identificador da ocorrência. | Valida token e papel `MODERATOR`. |
+| 2 | - | Valida o identificador e confirma que o corpo está vazio. |
+| 3 | - | Atualiza atomicamente somente registros `PENDING` e validados. |
+| 4 | - | Carrega a ocorrência concluída. |
+| 5 | - | Dispara UC15 em modo best-effort, se configurado. |
+| 6 | - | Retorna a ocorrência completa. |
+
+### Fluxos alternativos e exceções
+
+| Referência | Condição | Resultado |
+| --- | --- | --- |
+| E1 - passo 1 | Token ausente, inválido ou sem papel de moderador. | Retorna HTTP 401 ou 403. |
+| A1 - passo 2 | Identificador ou corpo inválido. | Retorna HTTP 400. |
+| E2 - passo 3 | Ocorrência inexistente. | Retorna HTTP 404. |
+| E3 - passo 3 | Ocorrência já concluída ou não validada. | Retorna HTTP 409. |
+| A2 - passo 5 | Notificador ausente ou falho. | A conclusão permanece persistida e é retornada. |
