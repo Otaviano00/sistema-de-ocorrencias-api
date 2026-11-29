@@ -279,6 +279,24 @@ describe('MonitoringsService', () => {
 
       await service.notifyOnNewOccurrence(occurrence);
 
+      expect(prisma.followUp.findMany).toHaveBeenCalledExactlyOnceWith({
+        where: {
+          isActive: true,
+          occurrenceId: null,
+          AND: [
+            {OR: [{regionId: 1}, {regionId: null}]},
+            {OR: [{categoryId: 2}, {categoryId: null}]},
+          ],
+        },
+        select: {
+          userId: true,
+          isActive: true,
+          occurrenceId: true,
+          regionId: true,
+          categoryId: true,
+        },
+        distinct: ['userId'],
+      });
       expect(
         notificationService.sendNotification,
       ).toHaveBeenCalledExactlyOnceWith(
