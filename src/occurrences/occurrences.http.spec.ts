@@ -14,8 +14,8 @@ import {
 import {AppModule} from '../app.module.js';
 import {PrismaService} from '../prisma/prisma.service.js';
 
-describe('GET /occurrences/:id', () => {
-  const prisma = {occurrence: {findUnique: vi.fn()}};
+describe('Occurrences HTTP', () => {
+  const prisma = {occurrence: {findMany: vi.fn(), findUnique: vi.fn()}};
   let app: INestApplication<App>;
 
   beforeAll(async () => {
@@ -29,11 +29,31 @@ describe('GET /occurrences/:id', () => {
   });
 
   beforeEach(() => {
+    prisma.occurrence.findMany.mockReset();
     prisma.occurrence.findUnique.mockReset().mockResolvedValue(null);
   });
 
   afterAll(async () => {
     await app?.close();
+  });
+
+  it('lists map markers for pending and concluded occurrences without authentication', async () => {
+    const markers = [
+      {id: 248, latitude: -15.7472, longitude: -47.8821, status: 'PENDING'},
+      {id: 249, latitude: -15.8335, longitude: -48.0566, status: 'CONCLUDED'},
+    ];
+    prisma.occurrence.findMany.mockResolvedValueOnce(markers);
+
+    await request(app.getHttpServer()).get('/occurrences').expect(200, markers);
+    expect(prisma.occurrence.findMany).toHaveBeenCalledExactlyOnceWith({
+      select: {id: true, latitude: true, longitude: true, status: true},
+    });
+  });
+
+  it('returns an empty marker list when there are no occurrences', async () => {
+    prisma.occurrence.findMany.mockResolvedValueOnce([]);
+
+    await request(app.getHttpServer()).get('/occurrences').expect(200, []);
   });
 
   it.each([

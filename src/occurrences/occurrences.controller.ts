@@ -13,6 +13,11 @@ const MAX_OCCURRENCE_ID = 2_147_483_647;
 export class OccurrencesController {
   constructor(private readonly occurrencesService: OccurrencesService) {}
 
+  @Get()
+  findAll() {
+    return this.occurrencesService.findAll();
+  }
+
   @Get(':id')
   findById(@Param('id', ParseIntPipe) id: number) {
     if (id < 1 || id > MAX_OCCURRENCE_ID) {
