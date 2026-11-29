@@ -5,6 +5,12 @@ import {PrismaService} from '../prisma/prisma.service.js';
 export class OccurrencesService {
   constructor(private readonly prismaService: PrismaService) {}
 
+  findAll() {
+    return this.prismaService.occurrence.findMany({
+      select: {id: true, latitude: true, longitude: true, status: true},
+    });
+  }
+
   async findById(id: number) {
     const occurrence = await this.prismaService.occurrence.findUnique({
       where: {id},
