@@ -50,6 +50,12 @@ describe('Occurrences HTTP', () => {
     });
   });
 
+  it('returns an empty marker list when there are no occurrences', async () => {
+    prisma.occurrence.findMany.mockResolvedValueOnce([]);
+
+    await request(app.getHttpServer()).get('/occurrences').expect(200, []);
+  });
+
   it.each([
     {scenario: 'a cover URL', cover: 'https://example.com/occurrences/248.jpg'},
     {scenario: 'no cover', cover: null},

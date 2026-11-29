@@ -178,6 +178,26 @@ Os testes usam mocks e MSW, sem Nominatim real ou banco. Referências:
 - `GET /monitorings/:id`: autenticado; retorna o monitoramento somente ao
   proprietário, HTTP 403 para outro usuário e HTTP 404 quando não existe.
 
+# Ocorrências no mapa — HU02.1
+
+`GET /occurrences` é público e retorna HTTP 200 com a lista de marcadores.
+Cada item traz apenas `id`, `latitude`, `longitude` e `status`:
+
+```json
+[
+  {
+    "id": 1,
+    "latitude": -15.7942287,
+    "longitude": -47.8821658,
+    "status": "PENDING"
+  }
+]
+```
+
+`status` pode ser `PENDING` ou `CONCLUDED`. A lista inclui ocorrências de
+categorias e regiões inativas. Quando não há registros, a API retorna `[]`.
+Para abrir um marcador, use seu `id` na consulta de detalhe.
+
 # Detalhe de ocorrência — HU02.2
 
 `GET /occurrences/:id` é público. O parâmetro `id` é um inteiro de `1` a
