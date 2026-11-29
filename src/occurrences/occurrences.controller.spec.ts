@@ -57,7 +57,7 @@ describe('OccurrencesController', () => {
     const dto = {title: 'Via danificada'};
 
     await expect(
-      controller.create(dto as never, {user: {id: 10}} as never),
+      controller.create(dto as never, undefined, {user: {id: 10}} as never),
     ).resolves.toBe(created);
     expect(service.create).toHaveBeenCalledExactlyOnceWith(dto, 10);
   });

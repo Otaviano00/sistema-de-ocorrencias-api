@@ -66,18 +66,27 @@ export class CreateOccurrenceDto {
   description!: string;
 
   @ApiProperty({example: -15.763, minimum: -90, maximum: 90})
+  @Transform(({value}: {value: unknown}) =>
+    typeof value === 'string' ? Number(value) : value,
+  )
   @IsNumber({allowNaN: false, allowInfinity: false})
   @Min(-90)
   @Max(90)
   latitude!: number;
 
   @ApiProperty({example: -47.878, minimum: -180, maximum: 180})
+  @Transform(({value}: {value: unknown}) =>
+    typeof value === 'string' ? Number(value) : value,
+  )
   @IsNumber({allowNaN: false, allowInfinity: false})
   @Min(-180)
   @Max(180)
   longitude!: number;
 
   @ApiProperty({example: 2, minimum: 1})
+  @Transform(({value}: {value: unknown}) =>
+    typeof value === 'string' ? Number(value) : value,
+  )
   @IsInt()
   @IsPositive()
   categoryId!: number;

@@ -65,6 +65,62 @@ describe('POST /occurrences', () => {
     expect(service.create).not.toHaveBeenCalled();
   });
 
+  it('receives one optional image as multipart form data', async () => {
+    const image = Buffer.from('imagem');
+
+    await request(app.getHttpServer())
+      .post('/occurrences')
+      .set('Authorization', 'Bearer citizen')
+      .field('title', payload.title)
+      .field('description', payload.description)
+      .field('latitude', String(payload.latitude))
+      .field('longitude', String(payload.longitude))
+      .field('categoryId', String(payload.categoryId))
+      .attach('image', image, {
+        filename: 'buraco.png',
+        contentType: 'image/png',
+      })
+      .expect(201, {id: 9, status: 'PENDING'});
+
+    expect(service.create).toHaveBeenCalledExactlyOnceWith(
+      {
+        ...payload,
+        image: {
+          originalname: 'buraco.png',
+          mimetype: 'image/png',
+          size: image.length,
+          buffer: image,
+        },
+      },
+      10,
+    );
+  });
+
+  it.each([
+    {filename: 'arquivo.pdf', contentType: 'application/pdf', status: 400},
+    {filename: 'grande.png', contentType: 'image/png', status: 413},
+  ])(
+    'rejects an unsupported or oversized image %#',
+    async ({filename, contentType, status}) => {
+      const image = Buffer.alloc(
+        filename === 'grande.png' ? 5 * 1024 * 1024 + 1 : 1,
+      );
+
+      await request(app.getHttpServer())
+        .post('/occurrences')
+        .set('Authorization', 'Bearer citizen')
+        .field('title', payload.title)
+        .field('description', payload.description)
+        .field('latitude', String(payload.latitude))
+        .field('longitude', String(payload.longitude))
+        .field('categoryId', String(payload.categoryId))
+        .attach('image', image, {filename, contentType})
+        .expect(status);
+
+      expect(service.create).not.toHaveBeenCalled();
+    },
+  );
+
   it('associates an authenticated author without requiring a key', async () => {
     await request(app.getHttpServer())
       .post('/occurrences')

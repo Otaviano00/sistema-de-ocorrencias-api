@@ -232,9 +232,9 @@ continua sob responsabilidade de HU01.4. O objeto contém `title`, `description`
 não vazios após `trim`, com limites de 120 e 2000 caracteres, respectivamente.
 Categoria e coordenadas seguem as mesmas regras da pré-validação.
 
-O arquivo opcional deve ser enviado no futuro como um único campo `image` em
-`multipart/form-data`; os demais campos textuais mantêm esses nomes. O DTO modela
-a estrutura de um arquivo em memória já interpretada por Multer:
+`POST /occurrences` aceita JSON sem imagem ou `multipart/form-data` com um único
+campo `image`; os demais campos mantêm os mesmos nomes. O arquivo é recebido em
+memória pelo Multer e validado pelo backend:
 
 ```ts
 {
@@ -245,10 +245,12 @@ a estrutura de um arquivo em memória já interpretada por Multer:
 }
 ```
 
-São aceitos JPEG, PNG e WebP com tamanho maior que zero e no máximo 5 MiB. Não se
-valida conteúdo visual ou assinatura binária nesta preparação; o parser multipart
-e eventual armazenamento/upload pertencem à HU01.4. Campos adicionais são
-rejeitados pelo `ValidationPipe` global.
+São aceitos JPEG, PNG e WebP com tamanho maior que zero e no máximo 5 MiB. MIME
+não permitido retorna HTTP 400 e arquivo acima do limite retorna HTTP 413. Não se
+valida conteúdo visual ou assinatura binária. Nesta entrega, o backend preserva
+`originalname` no campo `cover`; armazenamento durável e URL pública pertencem a
+uma evolução de infraestrutura. Campos adicionais continuam rejeitados pelo
+`ValidationPipe` global.
 
 `OccurrenceRegistrationService.prepareOccurrence(dto)` remove espaços das
 extremidades e chama `validateForRegistration` imediatamente, repetindo a
