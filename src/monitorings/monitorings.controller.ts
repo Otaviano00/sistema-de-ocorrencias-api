@@ -1,3 +1,4 @@
+import {ApiBearerAuth, ApiOperation, ApiTags} from '@nestjs/swagger';
 import {
   Body,
   Controller,
@@ -13,17 +14,21 @@ import {MonitoringsService} from './monitorings.service.js';
 
 type AuthenticatedRequest = {user: {id: number}};
 
+@ApiTags('monitoramentos')
+@ApiBearerAuth()
 @Controller('monitorings')
 export class MonitoringsController {
   constructor(private readonly monitoringsService: MonitoringsService) {}
 
   @Get()
+  @ApiOperation({summary: 'Listar monitoramentos do usuário'})
   @Auth()
   findAll(@Req() request: AuthenticatedRequest) {
     return this.monitoringsService.findAllByUser(request.user.id);
   }
 
   @Get(':id')
+  @ApiOperation({summary: 'Consultar monitoramento do usuário'})
   @Auth()
   findOne(
     @Req() request: AuthenticatedRequest,
@@ -33,6 +38,7 @@ export class MonitoringsController {
   }
 
   @Post()
+  @ApiOperation({summary: 'Criar monitoramento'})
   @Auth()
   create(
     @Req() request: AuthenticatedRequest,

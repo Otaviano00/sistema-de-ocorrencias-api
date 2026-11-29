@@ -2,7 +2,7 @@
 # da API. `make` (ou `make help`) lista os alvos.
 .DEFAULT_GOAL := help
 .NOTPARALLEL:
-.PHONY: help up down logs reset seed install tdd check refactor
+.PHONY: help up down logs reset seed install tdd check docs refactor
 
 COMPOSE := docker compose
 
@@ -49,6 +49,9 @@ tdd: ## Vitest em modo watch, sem cobertura (ciclo Red/Green)
 check: ## Executa um comando npm na API isolada (ex.: make check CMD="run test -- src/foo")
 	@test -n "$(CMD)" || { echo 'Uso: make check CMD="run test -- src/foo"'; exit 1; }
 	$(COMPOSE) run --rm --no-deps -e DB_SETUP=false $(TTY) api npm $(CMD)
+
+docs: ## Gera a documentação Compodoc em documentation/
+	$(api_exec) npm run docs
 
 refactor: ## Prettier + ESLint --fix (gts) + Vitest com cobertura
 	$(api_exec) sh -c 'npm run format && npm run lint:fix && npm run test:cov'

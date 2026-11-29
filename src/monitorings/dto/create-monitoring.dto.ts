@@ -1,3 +1,4 @@
+import {ApiPropertyOptional} from '@nestjs/swagger';
 import {
   registerDecorator,
   ValidationOptions,
@@ -30,11 +31,13 @@ function HasMonitoringCriteria(options?: ValidationOptions) {
 }
 
 export class CreateMonitoringDto {
+  @ApiPropertyOptional({description: 'Região monitorada', minimum: 1})
   @ValidateIf((_object, value) => value !== undefined)
   @IsInt()
   @IsPositive()
   regionId?: number;
 
+  @ApiPropertyOptional({description: 'Categoria monitorada', minimum: 1})
   @ValidateIf((_object, value) => value !== undefined)
   @IsInt()
   @IsPositive()
