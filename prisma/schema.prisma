@@ -66,6 +66,7 @@ model Occurrence {
   title       String
   status      OccurrenceStatus   @default(PENDING)
   validated   Boolean  @default(false)
+  requestKey  String?  @map("request_key")
   description String   @db.Text
   cover       String?
   latitude    Float
@@ -84,6 +85,7 @@ model Occurrence {
 
   followUps   FollowUp[]
 
+  @@unique([createdBy, requestKey])
   @@map("occurrences")
 }
 

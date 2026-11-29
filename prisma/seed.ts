@@ -131,7 +131,7 @@ async function seedOccurrences(
 
   const firstOccurrence = await db.occurrence.create({
     data: {
-      title: 'Buraco no Eixo Monumental',
+      title: 'Buraco na via do Eixo Monumental',
       status: 'PENDING',
       description:
         'Buraco muito grande no Eixo Monumental, causando danos aos veiculos.',

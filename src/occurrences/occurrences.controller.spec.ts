@@ -1,3 +1,4 @@
+import {BadRequestException} from '@nestjs/common';
 import {Reflector} from '@nestjs/core';
 import {Test} from '@nestjs/testing';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
@@ -6,7 +7,7 @@ import {OccurrencesController} from './occurrences.controller.js';
 import {OccurrencesService} from './occurrences.service.js';
 
 describe('OccurrencesController', () => {
-  const service = {validate: vi.fn(), conclude: vi.fn()};
+  const service = {validate: vi.fn(), conclude: vi.fn(), create: vi.fn()};
   let controller: OccurrencesController;
   let reflector: Reflector;
 
@@ -33,24 +34,48 @@ describe('OccurrencesController', () => {
   it('delegates validation to the service', async () => {
     const occurrence = {id: 7, status: 'PENDING', validated: true};
     service.validate.mockResolvedValue(occurrence);
-
-    await expect(controller.validate(7, {})).resolves.toEqual(occurrence);
+    await expect(controller.validate(7, {} as never)).resolves.toEqual(
+      occurrence,
+    );
     expect(service.validate).toHaveBeenCalledExactlyOnceWith(7);
   });
 
-  it('restricts conclusion to moderators and delegates it to the service', async () => {
-    const occurrence = {
-      id: 7,
-      status: 'CONCLUDED',
-      validated: true,
-      concludedAt: new Date('2026-11-29T12:00:00.000Z'),
-    };
+  it('restricts conclusion to moderators and delegates it', async () => {
+    const occurrence = {id: 7, status: 'CONCLUDED', validated: true};
     service.conclude.mockResolvedValue(occurrence);
-
     expect(
       reflector.get('roles', OccurrencesController.prototype.conclude),
     ).toEqual(['MODERATOR']);
-    await expect(controller.conclude(7, {})).resolves.toEqual(occurrence);
+    await expect(controller.conclude(7, {} as never)).resolves.toEqual(
+      occurrence,
+    );
     expect(service.conclude).toHaveBeenCalledExactlyOnceWith(7);
   });
+
+  it('delegates creation with authenticated id and key', async () => {
+    const created = {id: 9, status: 'PENDING'};
+    service.create.mockResolvedValue(created);
+    const dto = {title: 'Via danificada'};
+    await expect(
+      controller.create(dto as never, 'request-1', {user: {id: 10}} as never),
+    ).resolves.toBe(created);
+    expect(service.create).toHaveBeenCalledExactlyOnceWith(
+      10,
+      dto,
+      'request-1',
+    );
+  });
+
+  it.each([undefined, '', ' '.repeat(3), 'x'.repeat(129)])(
+    'rejects invalid idempotency key %j',
+    key => {
+      expect(() =>
+        controller.create(
+          {} as never,
+          key as string,
+          {user: {id: 10}} as never,
+        ),
+      ).toThrow(BadRequestException);
+    },
+  );
 });
