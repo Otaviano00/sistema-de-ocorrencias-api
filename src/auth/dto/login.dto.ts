@@ -5,8 +5,7 @@ export class LoginDto {
   @ApiProperty({example: 'usuario@example.com'})
   @IsEmail()
   email: string;
-  @ApiProperty({minLength: 8, example: 'senha-segura'})
+  @ApiProperty({example: 'senha-segura'})
   @IsString()
-  @MinLength(8)
   password: string;
 }

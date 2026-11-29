@@ -1,6 +1,7 @@
 import {PrismaPg} from '@prisma/adapter-pg';
 import 'dotenv-expand/config';
 import {Prisma, PrismaClient} from '../src/generated/prisma/client.js';
+import {createPrismaPgConfig} from '../src/prisma/prisma-pg.config.js';
 
 // Seed idempotente: só popula o banco quando ele está vazio, então pode rodar a
 // cada restart do container sem duplicar dados. Use `--force` (ou SEED_FORCE=true)
@@ -9,9 +10,9 @@ import {Prisma, PrismaClient} from '../src/generated/prisma/client.js';
 type Db = Prisma.TransactionClient;
 type Ref = {id: number};
 
-const adapter = new PrismaPg({
-  connectionString: process.env['DATABASE_URL'],
-});
+const adapter = new PrismaPg(
+  createPrismaPgConfig(process.env['DATABASE_URL']!),
+);
 
 const prisma = new PrismaClient({adapter});
 
