@@ -17,21 +17,21 @@ actor Mapas("Sistema de mapas")
 actor Email("Serviço de email")
 
 systemBoundary Sistema("Sistema de registro e acompanhamento de ocorrências")
-  UC01("Autenticar usuário")
-  UC02("Consultar ocorrências")
-  UC03("Consultar detalhe da ocorrência")
-  UC04("Pré-validar registro da ocorrência")
-  UC05("Verificar região atendida")
-  UC06("Selecionar categoria ativa")
-  UC07("Preparar dados da ocorrência")
-  UC08("Criar monitoramento")
-  UC09("Consultar monitoramentos")
-  UC10("Notificar nova ocorrência")
-  UC11("Validar ocorrência")
-  UC12("Concluir ocorrência")
-  UC13("Gerenciar categorias")
-  UC14("Gerenciar regiões")
-  UC15("Notificar conclusão")
+  UC01("Autenticar usuário") <<Primário>>
+  UC02("Consultar ocorrências") <<Primário>>
+  UC03("Consultar detalhe da ocorrência") <<Primário>>
+  UC04("Pré-validar registro da ocorrência") <<Primário>>
+  UC05("Verificar região atendida") <<Primário>>
+  UC06("Selecionar categoria ativa") <<Primário>>
+  UC07("Preparar dados da ocorrência") <<Primário>>
+  UC08("Criar monitoramento") <<Secundário>>
+  UC09("Consultar monitoramentos") <<Secundário>>
+  UC10("Notificar nova ocorrência") <<Opcional>>
+  UC11("Validar ocorrência") <<Secundário>>
+  UC12("Concluir ocorrência") <<Secundário>>
+  UC13("Gerenciar categorias") <<Secundário>>
+  UC14("Gerenciar regiões") <<Secundário>>
+  UC15("Notificar conclusão") <<Opcional>>
 end
 
 Moderador --|> Cidadao
