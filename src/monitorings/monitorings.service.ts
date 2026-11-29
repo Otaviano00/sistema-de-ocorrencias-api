@@ -5,8 +5,16 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import {NotificationService} from '../notification/notification.service.js';
 import {PrismaService} from '../prisma/prisma.service.js';
 import {CreateMonitoringDto} from './dto/create-monitoring.dto.js';
+
+type NewOccurrence = {
+  id: number;
+  regionId: number;
+  categoryId: number;
+  description: string;
+};
 
 const monitoringInclude = {
   region: {
@@ -25,7 +33,10 @@ const monitoringInclude = {
 
 @Injectable()
 export class MonitoringsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notificationService: NotificationService,
+  ) {}
 
   async create(userId: number, dto: CreateMonitoringDto) {
     const regionId = dto.regionId;
@@ -82,6 +93,51 @@ export class MonitoringsService {
       },
       include: monitoringInclude,
     });
+  }
+
+  async notifyOnNewOccurrence(occurrence: NewOccurrence) {
+    const monitorings = await this.prisma.followUp.findMany({
+      where: {
+        isActive: true,
+        occurrenceId: null,
+        AND: [
+          {OR: [{regionId: occurrence.regionId}, {regionId: null}]},
+          {OR: [{categoryId: occurrence.categoryId}, {categoryId: null}]},
+        ],
+      },
+      select: {
+        userId: true,
+        isActive: true,
+        occurrenceId: true,
+        regionId: true,
+        categoryId: true,
+      },
+      distinct: ['userId'],
+    });
+
+    const userIds = new Set(
+      monitorings
+        .filter(
+          monitoring =>
+            monitoring.isActive &&
+            monitoring.occurrenceId === null &&
+            (monitoring.regionId === null ||
+              monitoring.regionId === occurrence.regionId) &&
+            (monitoring.categoryId === null ||
+              monitoring.categoryId === occurrence.categoryId),
+        )
+        .map(({userId}) => userId),
+    );
+
+    await Promise.all(
+      [...userIds].map(userId =>
+        this.notificationService.sendNotification(
+          userId,
+          'Nova ocorrência monitorada',
+          `Uma nova ocorrência foi registrada nos seus monitoramentos: ${occurrence.description} (ocorrência #${occurrence.id}).`,
+        ),
+      ),
+    );
   }
 
   findAllByUser(userId: number) {
