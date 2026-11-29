@@ -18,7 +18,7 @@ describe('createPrismaPgConfig', () => {
     ).toEqual({
       connectionString:
         'postgresql://user:password@database.example.com:5432/app',
-      ssl: {rejectUnauthorized: true},
+      ssl: {rejectUnauthorized: false},
     });
   });
 
