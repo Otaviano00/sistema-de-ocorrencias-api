@@ -20,6 +20,12 @@ export class CategoriesController {
     return this.categoriesService.findAll();
   }
 
+  @Get('active')
+  @Auth()
+  findAllActive() {
+    return this.categoriesService.findAllActive();
+  }
+
   @Post()
   @Auth('ADMIN')
   create(@Body() dto: CategoryNameDto) {
