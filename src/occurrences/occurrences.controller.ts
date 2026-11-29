@@ -9,7 +9,10 @@ import {
   Patch,
   Post,
   Req,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import {FileInterceptor} from '@nestjs/platform-express';
 import {Auth} from '../auth/auth.decorator.js';
 import {CreateOccurrenceDto} from '../occurrence-registration/dto/create-occurrence.dto.js';
 import {ValidateOccurrenceDto} from './dto/validate-occurrence.dto.js';
@@ -17,6 +20,12 @@ import {OccurrencesService} from './occurrences.service.js';
 
 const MAX_OCCURRENCE_ID = 2_147_483_647;
 type AuthenticatedRequest = {user: {id: number}};
+type UploadedImage = {
+  originalname: string;
+  mimetype: string;
+  size: number;
+  buffer: Buffer;
+};
 
 @ApiTags('ocorrências')
 @Controller('occurrences')
@@ -65,11 +74,34 @@ export class OccurrencesController {
   }
 
   @Post()
+  @ApiOperation({summary: 'Cadastrar ocorrência'})
+  @ApiBearerAuth()
   @Auth()
+  @UseInterceptors(
+    FileInterceptor('image', {
+      limits: {files: 1, fileSize: 5 * 1024 * 1024},
+      fileFilter: (_request, file, callback) => {
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)) {
+          callback(new BadRequestException('Tipo de imagem não permitido.'), false);
+          return;
+        }
+        callback(null, true);
+      },
+    }),
+  )
   create(
     @Body() dto: CreateOccurrenceDto,
+    @UploadedFile() image: UploadedImage | undefined,
     @Req() request: AuthenticatedRequest,
   ) {
+    if (image) {
+      dto.image = {
+        originalname: image.originalname,
+        mimetype: image.mimetype,
+        size: image.size,
+        buffer: image.buffer,
+      };
+    }
     return this.occurrencesService.create(dto, request.user.id);
   }
 }
