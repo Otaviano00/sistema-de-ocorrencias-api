@@ -131,6 +131,7 @@ async function seedOccurrences(
 
   const firstOccurrence = await db.occurrence.create({
     data: {
+      title: 'Buraco no Eixo Monumental',
       status: 'PENDING',
       description:
         'Buraco muito grande no Eixo Monumental, causando danos aos veiculos.',
@@ -144,7 +145,9 @@ async function seedOccurrences(
 
   const secondOccurrence = await db.occurrence.create({
     data: {
+      title: 'Poste sem iluminação',
       status: 'CONCLUDED',
+      validated: true,
       description: 'Poste sem luz na Comercial Norte ha duas semanas.',
       latitude: -15.833537,
       longitude: -48.056637,

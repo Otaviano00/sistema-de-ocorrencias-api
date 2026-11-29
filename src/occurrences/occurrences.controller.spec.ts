@@ -34,7 +34,7 @@ describe('OccurrencesController', () => {
     const occurrence = {id: 7, status: 'PENDING', validated: true};
     service.validate.mockResolvedValue(occurrence);
 
-    await expect(controller.validate(7)).resolves.toEqual(occurrence);
+    await expect(controller.validate(7, {})).resolves.toEqual(occurrence);
     expect(service.validate).toHaveBeenCalledExactlyOnceWith(7);
   });
 });
