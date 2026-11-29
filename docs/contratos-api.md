@@ -226,3 +226,19 @@ Para abrir um marcador, use seu `id` na consulta de detalhe.
 
 A resposta atual omite `title` e `validated`. A interface pode exibir
 `Ocorrência #1` a partir do `id`.
+## Notificações para novas ocorrências - HU04.2
+
+- `MonitoringsService.notifyOnNewOccurrence(occurrence)` é o contrato interno que
+  o fluxo de criação de ocorrências chama somente depois que a nova ocorrência foi
+  persistida com sucesso. Fluxos de atualização não chamam esse método, portanto
+  alterações em ocorrências existentes não geram estes alertas.
+- O método considera monitoramentos ativos por critérios (`occurrenceId: null`).
+  Região ou categoria sozinha corresponde ao valor da nova ocorrência; quando os
+  dois critérios estão configurados, ambos precisam corresponder. Monitoramentos
+  de ocorrências específicas não participam.
+- Usuários com mais de um monitoramento correspondente recebem uma única
+  notificação. O envio usa `NotificationService`, que localiza o email do usuário
+  e delega a entrega ao `EmailService`.
+- Sem destinatários correspondentes, o método conclui sem enviar emails. Falhas de
+  consulta ou envio são propagadas ao chamador.
+
