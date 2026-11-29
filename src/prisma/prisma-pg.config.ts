@@ -8,7 +8,7 @@ export function createPrismaPgConfig(connectionString: string): PoolConfig {
     process.env['NODE_ENV'] === 'production' &&
     !url.searchParams.has('sslmode')
   ) {
-    config.ssl = {rejectUnauthorized: true};
+    config.ssl = {rejectUnauthorized: false};
   }
 
   return config;
