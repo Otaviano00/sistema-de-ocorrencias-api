@@ -5,16 +5,22 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common';
+import {Prisma} from '../generated/prisma/client.js';
+import {MonitoringsService} from '../monitorings/monitorings.service.js';
+import {CreateOccurrenceDto} from '../occurrence-registration/dto/create-occurrence.dto.js';
+import {OccurrenceRegistrationService} from '../occurrence-registration/occurrence-registration.service.js';
+import {PrismaService} from '../prisma/prisma.service.js';
 import {
   OCCURRENCE_NOTIFIER,
   type OccurrenceNotifier,
 } from './occurrence-notifier.js';
-import {PrismaService} from '../prisma/prisma.service.js';
 
 @Injectable()
 export class OccurrencesService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly registration: OccurrenceRegistrationService,
+    private readonly monitorings: MonitoringsService,
     @Optional()
     @Inject(OCCURRENCE_NOTIFIER)
     private readonly notifier?: OccurrenceNotifier,
@@ -94,6 +100,47 @@ export class OccurrencesService {
         .notifyCompletion(occurrence.createdBy, occurrence.title)
         .catch(() => undefined);
     }
+    return occurrence;
+  }
+
+  async create(authorId: number, dto: CreateOccurrenceDto, requestKey: string) {
+    const existing = await this.prisma.occurrence.findUnique({
+      where: {createdBy_requestKey: {createdBy: authorId, requestKey}},
+    });
+    if (existing) return existing;
+
+    const prepared = await this.registration.prepareOccurrence(dto);
+    let occurrence;
+    try {
+      occurrence = await this.prisma.$transaction(transaction =>
+        transaction.occurrence.create({
+          data: {
+            title: prepared.title,
+            description: prepared.description,
+            status: 'PENDING',
+            createdBy: authorId,
+            categoryId: prepared.categoryId,
+            regionId: prepared.regionId,
+            latitude: prepared.latitude,
+            longitude: prepared.longitude,
+            cover: prepared.image?.originalname ?? null,
+            requestKey,
+          },
+        }),
+      );
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        const duplicate = await this.prisma.occurrence.findUnique({
+          where: {createdBy_requestKey: {createdBy: authorId, requestKey}},
+        });
+        if (duplicate) return duplicate;
+      }
+      throw error;
+    }
+    await this.monitorings.notifyOnNewOccurrence(occurrence);
     return occurrence;
   }
 }

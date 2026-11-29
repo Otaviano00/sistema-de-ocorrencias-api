@@ -1,4 +1,10 @@
-import {CanActivate, ExecutionContext, INestApplication, UnauthorizedException, ValidationPipe} from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  INestApplication,
+  UnauthorizedException,
+  ValidationPipe,
+} from '@nestjs/common';
 import {AuthGuard} from '@nestjs/passport';
 import {Test} from '@nestjs/testing';
 import request from 'supertest';
@@ -39,28 +45,49 @@ describe('POST /occurrences', () => {
       .useClass(JwtTestGuard)
       .compile();
     app = module.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({transform: true, whitelist: true, forbidNonWhitelisted: true}));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        transform: true,
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      }),
+    );
     await app.init();
   });
   afterEach(async () => app.close());
 
   it('requires authentication', async () => {
-    await request(app.getHttpServer()).post('/occurrences').set('Idempotency-Key', 'request-1').send(payload).expect(401);
+    await request(app.getHttpServer())
+      .post('/occurrences')
+      .set('Idempotency-Key', 'request-1')
+      .send(payload)
+      .expect(401);
     expect(service.create).not.toHaveBeenCalled();
   });
 
-  it.each([undefined, '', 'x'.repeat(129)])('requires a valid key', async key => {
-    const call = request(app.getHttpServer()).post('/occurrences').set('Authorization', 'Bearer citizen').send(payload);
-    if (key !== undefined) call.set('Idempotency-Key', key);
-    await call.expect(400);
-  });
+  it.each([undefined, '', 'x'.repeat(129)])(
+    'requires a valid key',
+    async key => {
+      const call = request(app.getHttpServer())
+        .post('/occurrences')
+        .set('Authorization', 'Bearer citizen')
+        .send(payload);
+      if (key !== undefined) call.set('Idempotency-Key', key);
+      await call.expect(400);
+    },
+  );
 
   it('creates with req.user.id and returns 201', async () => {
-    await request(app.getHttpServer()).post('/occurrences')
+    await request(app.getHttpServer())
+      .post('/occurrences')
       .set('Authorization', 'Bearer citizen')
       .set('Idempotency-Key', 'request-1')
       .send(payload)
       .expect(201, {id: 9, status: 'PENDING'});
-    expect(service.create).toHaveBeenCalledExactlyOnceWith(10, payload, 'request-1');
+    expect(service.create).toHaveBeenCalledExactlyOnceWith(
+      10,
+      payload,
+      'request-1',
+    );
   });
 });

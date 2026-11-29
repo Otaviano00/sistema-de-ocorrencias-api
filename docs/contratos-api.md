@@ -381,3 +381,12 @@ opcional. A ausência ou falha do serviço de notificação não altera nem reve
 persistência concluída. Quando HU03.2 estiver disponível, o módulo consumidor pode
 fornecer o token `OCCURRENCE_NOTIFIER` adaptando `NotificationService`.
 
+
+## Confirmar o registro - HU01.4
+
+`POST /occurrences` exige autenticação, um cabeçalho `Idempotency-Key` entre 1 e
+128 caracteres e corpo `CreateOccurrenceDto`. A API revalida região e categoria,
+registra a ocorrência como `PENDING`, associa o usuário autenticado e retorna a
+entidade persistida. Repetições do mesmo usuário e chave retornam o registro
+original sem duplicar nem reenviar notificações. Após a persistência, os
+monitoramentos correspondentes são notificados uma única vez por destinatário.

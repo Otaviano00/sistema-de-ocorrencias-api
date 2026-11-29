@@ -71,7 +71,11 @@ describe('OccurrencesController', () => {
     await expect(
       controller.create(dto as never, 'request-1', {user: {id: 10}} as never),
     ).resolves.toBe(created);
-    expect(service.create).toHaveBeenCalledExactlyOnceWith(10, dto, 'request-1');
+    expect(service.create).toHaveBeenCalledExactlyOnceWith(
+      10,
+      dto,
+      'request-1',
+    );
   });
 
   it.each([undefined, '', ' '.repeat(3), 'x'.repeat(129)])(
@@ -79,9 +83,13 @@ describe('OccurrencesController', () => {
     key => {
       const controller = new OccurrencesController({} as OccurrencesService);
       expect(() =>
-        controller.create({} as never, key as string, {
-          user: {id: 10},
-        } as never),
+        controller.create(
+          {} as never,
+          key as string,
+          {
+            user: {id: 10},
+          } as never,
+        ),
       ).toThrow(BadRequestException);
     },
   );
