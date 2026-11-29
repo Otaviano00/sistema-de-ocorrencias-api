@@ -1,9 +1,5 @@
 # Diagrama de casos de uso
 
-O diagrama usa a sintaxe nativa de casos de uso do Mermaid (`usecase-beta`). A
-fronteira identifica o sistema, os atores são declarados explicitamente e os casos
-de uso aparecem como elipses.
-
 ```mermaid
 usecase-beta
 direction LR

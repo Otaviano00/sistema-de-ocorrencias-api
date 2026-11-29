@@ -1,9 +1,5 @@
 # Diagrama de classes
 
-O diagrama utiliza os elementos do modelo de classes UML apresentados em
-`UML-class_diagram.ppt`: cada classe possui nome, atributos e operações; as
-associações informam multiplicidade nas duas extremidades.
-
 ## Modelo conceitual do domínio
 
 ```mermaid
