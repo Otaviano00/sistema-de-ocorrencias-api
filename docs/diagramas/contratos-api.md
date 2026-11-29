@@ -296,7 +296,9 @@ Para abrir um marcador, use seu `id` na consulta de detalhe.
 ```json
 {
   "id": 1,
-  "description": "Buraco no Eixo Monumental",
+  "title": "Buraco no Eixo Monumental",
+  "description": "Buraco profundo próximo à faixa de pedestres.",
+  "validated": false,
   "category": "Buraco na Via",
   "region": "Plano Piloto",
   "latitude": -15.7942287,
@@ -314,8 +316,8 @@ Para abrir um marcador, use seu `id` na consulta de detalhe.
 | `400` | O `id` não é um inteiro ou está fora do intervalo aceito. |
 | `404` | O `id` é válido, mas não há ocorrência correspondente. |
 
-A resposta atual omite `title` e `validated`. A interface pode exibir
-`Ocorrência #1` a partir do `id`.
+A resposta inclui `title` e `validated`. O campo `validated` indica a revisão do
+moderador sem substituir o status do atendimento.
 # Contrato de validação de ocorrências - HU10.1
 
 `PATCH /occurrences/:id/validate` exige um token JWT com papel `MODERATOR`.

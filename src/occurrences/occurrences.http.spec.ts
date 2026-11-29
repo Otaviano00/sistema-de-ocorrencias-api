@@ -80,7 +80,9 @@ describe('Occurrences HTTP', () => {
     async ({cover}) => {
       prisma.occurrence.findUnique.mockResolvedValue({
         id: 248,
+        title: 'Buraco na calçada',
         description: 'Buraco na calçada próximo à faixa de pedestres.',
+        validated: false,
         category: {name: 'Calçadas e vias'},
         region: {name: 'Asa Norte'},
         latitude: -15.7472,
@@ -92,7 +94,9 @@ describe('Occurrences HTTP', () => {
 
       await request(app.getHttpServer()).get('/occurrences/248').expect(200, {
         id: 248,
+        title: 'Buraco na calçada',
         description: 'Buraco na calçada próximo à faixa de pedestres.',
+        validated: false,
         category: 'Calçadas e vias',
         region: 'Asa Norte',
         latitude: -15.7472,
