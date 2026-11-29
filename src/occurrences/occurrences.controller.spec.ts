@@ -53,4 +53,36 @@ describe('OccurrencesController', () => {
     await expect(controller.conclude(7, {})).resolves.toEqual(occurrence);
     expect(service.conclude).toHaveBeenCalledExactlyOnceWith(7);
   });
-});
+
+import {BadRequestException} from '@nestjs/common';
+import {OccurrencesController} from './occurrences.controller.js';
+import {OccurrencesService} from './occurrences.service.js';
+import {describe, expect, it, vi} from 'vitest';
+
+describe('OccurrencesController', () => {
+  it('delegates creation with the authenticated id and idempotency key', async () => {
+    const created = {id: 9, status: 'PENDING'};
+    const service = {create: vi.fn().mockResolvedValue(created)};
+    const controller = new OccurrencesController(
+      service as unknown as OccurrencesService,
+    );
+    const dto = {title: 'Via danificada'};
+
+    await expect(
+      controller.create(dto as never, 'request-1', {user: {id: 10}} as never),
+    ).resolves.toBe(created);
+    expect(service.create).toHaveBeenCalledExactlyOnceWith(10, dto, 'request-1');
+  });
+
+  it.each([undefined, '', ' '.repeat(3), 'x'.repeat(129)])(
+    'rejects invalid idempotency key %j',
+    key => {
+      const controller = new OccurrencesController({} as OccurrencesService);
+      expect(() =>
+        controller.create({} as never, key as string, {
+          user: {id: 10},
+        } as never),
+      ).toThrow(BadRequestException);
+    },
+  );
+
