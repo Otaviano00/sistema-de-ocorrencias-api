@@ -1,6 +1,9 @@
 import {ConflictException, NotFoundException} from '@nestjs/common';
 import {Test} from '@nestjs/testing';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {Prisma} from '../generated/prisma/client.js';
+import {MonitoringsService} from '../monitorings/monitorings.service.js';
+import {OccurrenceRegistrationService} from '../occurrence-registration/occurrence-registration.service.js';
 import {PrismaService} from '../prisma/prisma.service.js';
 import {OCCURRENCE_NOTIFIER} from './occurrence-notifier.js';
 import {OccurrencesService} from './occurrences.service.js';
@@ -30,7 +33,11 @@ describe('OccurrencesService', () => {
       providers: [
         OccurrencesService,
         {provide: PrismaService, useValue: prisma},
+        {provide: OccurrenceRegistrationService, useValue: {}},
+        {provide: MonitoringsService, useValue: {}},
         {provide: OCCURRENCE_NOTIFIER, useValue: notifier},
+        {provide: OccurrenceRegistrationService, useValue: {}},
+        {provide: MonitoringsService, useValue: {}},
       ],
     }).compile();
     service = module.get(OccurrencesService);
@@ -162,6 +169,8 @@ describe('OccurrencesService', () => {
         providers: [
           OccurrencesService,
           {provide: PrismaService, useValue: prisma},
+          {provide: OccurrenceRegistrationService, useValue: {}},
+          {provide: MonitoringsService, useValue: {}},
         ],
       }).compile();
       const serviceWithoutNotifier = module.get(OccurrencesService);
@@ -200,5 +209,120 @@ describe('OccurrencesService', () => {
         new NotFoundException('Ocorrência não encontrada.'),
       );
     });
+  });
+});
+
+const dto = {
+  title: ' Buraco na via ',
+  description: ' Próximo ao semáforo. ',
+  latitude: -15.763,
+  longitude: -47.878,
+  categoryId: 2,
+  image: {
+    originalname: 'foto.jpg',
+    mimetype: 'image/jpeg',
+    size: 100,
+    buffer: Buffer.from('image'),
+  },
+};
+const persisted = {
+  id: 9,
+  title: 'Buraco na via',
+  description: 'Próximo ao semáforo.',
+  status: 'PENDING',
+  latitude: -15.763,
+  longitude: -47.878,
+  createdBy: 10,
+  categoryId: 2,
+  regionId: 1,
+  cover: 'foto.jpg',
+  createdAt: new Date('2026-11-29T12:00:00Z'),
+};
+
+describe('OccurrencesService creation', () => {
+  let prisma: {
+    $transaction: ReturnType<typeof vi.fn>;
+    occurrence: {findUnique: ReturnType<typeof vi.fn>};
+  };
+  let transaction: {
+    occurrence: {
+      create: ReturnType<typeof vi.fn>;
+      findUnique: ReturnType<typeof vi.fn>;
+    };
+  };
+  let registration: {prepareOccurrence: ReturnType<typeof vi.fn>};
+  let monitorings: {notifyOnNewOccurrence: ReturnType<typeof vi.fn>};
+  let service: OccurrencesService;
+
+  beforeEach(() => {
+    transaction = {
+      occurrence: {
+        create: vi.fn().mockResolvedValue(persisted),
+        findUnique: vi.fn(),
+      },
+    };
+    prisma = {
+      occurrence: {findUnique: vi.fn().mockResolvedValue(null)},
+      $transaction: vi.fn(async callback => callback(transaction)),
+    };
+    registration = {
+      prepareOccurrence: vi.fn().mockResolvedValue({
+        title: 'Buraco na via',
+        description: 'Próximo ao semáforo.',
+        latitude: dto.latitude,
+        longitude: dto.longitude,
+        categoryId: dto.categoryId,
+        regionId: 1,
+        image: dto.image,
+      }),
+    };
+    monitorings = {notifyOnNewOccurrence: vi.fn().mockResolvedValue(undefined)};
+    service = new OccurrencesService(
+      prisma as unknown as PrismaService,
+      registration as unknown as OccurrenceRegistrationService,
+      monitorings as unknown as MonitoringsService,
+    );
+  });
+
+  it('prepares, revalidates and persists atomically for the authenticated author', async () => {
+    await expect(service.create(dto, 10)).resolves.toEqual(persisted);
+
+    expect(registration.prepareOccurrence).toHaveBeenCalledExactlyOnceWith(dto);
+    expect(prisma.$transaction).toHaveBeenCalledOnce();
+    expect(transaction.occurrence.create).toHaveBeenCalledExactlyOnceWith({
+      data: {
+        title: 'Buraco na via',
+        description: 'Próximo ao semáforo.',
+        status: 'PENDING',
+        createdBy: 10,
+        categoryId: 2,
+        regionId: 1,
+        latitude: -15.763,
+        longitude: -47.878,
+        cover: 'foto.jpg',
+      },
+    });
+    expect(monitorings.notifyOnNewOccurrence).toHaveBeenCalledExactlyOnceWith(
+      persisted,
+    );
+  });
+
+  it('does not notify when persistence fails', async () => {
+    transaction.occurrence.create.mockRejectedValue(
+      new Error('database unavailable'),
+    );
+
+    await expect(service.create(dto, 10)).rejects.toThrow(
+      'database unavailable',
+    );
+    expect(monitorings.notifyOnNewOccurrence).not.toHaveBeenCalled();
+  });
+
+  it('does not persist when registration preparation fails', async () => {
+    registration.prepareOccurrence.mockRejectedValue(new Error('inactive'));
+
+    await expect(service.create(dto, 10)).rejects.toThrow('inactive');
+    expect(transaction.occurrence.create).not.toHaveBeenCalled();
+    expect(monitorings.notifyOnNewOccurrence).not.toHaveBeenCalled();
   });
 });

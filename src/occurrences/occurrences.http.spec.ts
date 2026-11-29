@@ -32,6 +32,9 @@ describe('Occurrences HTTP', () => {
   let app: INestApplication<App>;
 
   beforeAll(async () => {
+    process.env.RESEND_API_URL = 'https://email.example.test';
+    process.env.RESEND_API_TOKEN = 'test-token';
+    process.env.EMAIL_FROM = 'test@example.test';
     const module = await Test.createTestingModule({imports: [AppModule]})
       .overrideProvider(PrismaService)
       .useValue(prisma)

@@ -7,6 +7,7 @@ import {
 import {PrismaPg} from '@prisma/adapter-pg';
 import {PrismaClient} from '../generated/prisma/client.js';
 import 'dotenv-expand/config';
+import {createPrismaPgConfig} from './prisma-pg.config.js';
 
 @Injectable()
 export class PrismaService
@@ -16,9 +17,9 @@ export class PrismaService
   private logger = new Logger(PrismaService.name);
 
   constructor() {
-    const adapter = new PrismaPg({
-      connectionString: process.env['DATABASE_URL'],
-    });
+    const adapter = new PrismaPg(
+      createPrismaPgConfig(process.env['DATABASE_URL']!),
+    );
 
     super({adapter});
   }
