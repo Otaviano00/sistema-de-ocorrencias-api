@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - dev
   workflow_dispatch:
     inputs:
       environment:
@@ -13,11 +14,6 @@ on:
         type: choice
         options:
           - PRD
-      branch:
-        description: 'Branch para fazer o deploy'
-        required: true
-        default: 'main'
-        type: string
 
 jobs:
   build-and-deploy:
