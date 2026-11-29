@@ -1,7 +1,6 @@
 import {ConflictException, NotFoundException} from '@nestjs/common';
 import {Test} from '@nestjs/testing';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
-import {Prisma} from '../generated/prisma/client.js';
 import {MonitoringsService} from '../monitorings/monitorings.service.js';
 import {OccurrenceRegistrationService} from '../occurrence-registration/occurrence-registration.service.js';
 import {PrismaService} from '../prisma/prisma.service.js';
