@@ -66,6 +66,49 @@ describe('OccurrenceRegistrationService', () => {
     });
   });
 
+  it('prepares normalized occurrence data using fresh trusted registration validation', async () => {
+    const image = {
+      originalname: 'buraco.png',
+      mimetype: 'image/png',
+      size: 1024,
+      buffer: Buffer.from('image'),
+    };
+
+    await expect(
+      service.prepareOccurrence({
+        ...dto,
+        title: '  Buraco na via  ',
+        description: '  Próximo ao cruzamento.  ',
+        image,
+      }),
+    ).resolves.toEqual({
+      title: 'Buraco na via',
+      description: 'Próximo ao cruzamento.',
+      latitude: -15.763,
+      longitude: -47.878,
+      regionId: 1,
+      categoryId: 2,
+      image,
+    });
+  });
+
+  it('prepares occurrence data without an image', async () => {
+    await expect(
+      service.prepareOccurrence({
+        ...dto,
+        title: 'Buraco na via',
+        description: 'Próximo ao cruzamento.',
+      }),
+    ).resolves.toEqual({
+      title: 'Buraco na via',
+      description: 'Próximo ao cruzamento.',
+      latitude: -15.763,
+      longitude: -47.878,
+      regionId: 1,
+      categoryId: 2,
+    });
+  });
+
   it('rejects an absent category', async () => {
     categories.findActiveById.mockResolvedValue(null);
 

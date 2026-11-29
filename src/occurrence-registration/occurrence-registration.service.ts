@@ -6,6 +6,10 @@ import {
 } from '@nestjs/common';
 import {CategoriesService} from '../categories/categories.service.js';
 import {RegionsService} from '../regions/regions.service.js';
+import {
+  CreateOccurrenceDto,
+  PreparedOccurrence,
+} from './dto/create-occurrence.dto.js';
 import {PreflightOccurrenceRegistrationDto} from './dto/preflight-occurrence-registration.dto.js';
 
 @Injectable()
@@ -45,6 +49,19 @@ export class OccurrenceRegistrationService {
       longitude: dto.longitude,
       regionId: result.region.id,
       categoryId: result.category.id,
+    };
+  }
+
+  async prepareOccurrence(
+    dto: CreateOccurrenceDto,
+  ): Promise<PreparedOccurrence> {
+    const trusted = await this.validateForRegistration(dto);
+
+    return {
+      title: dto.title.trim(),
+      description: dto.description.trim(),
+      ...trusted,
+      ...(dto.image === undefined ? {} : {image: dto.image}),
     };
   }
 }

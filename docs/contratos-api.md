@@ -223,6 +223,41 @@ somente coordenadas originais e os `regionId`/`categoryId` persistíveis confirm
 pelo backend, evitando confiar em identificadores ou uma pré-validação anterior
 enviados pela interface.
 
+## Dados preparados para cadastro de ocorrência - HU01.3
+
+`CreateOccurrenceDto` define o contrato consumido internamente pelo cadastro
+final. Esta entrega não publica um `POST` concorrente; a definição da rota final
+continua sob responsabilidade de HU01.4. O objeto contém `title`, `description`,
+`categoryId`, `latitude` e `longitude`. `title` e `description` são obrigatórios,
+não vazios após `trim`, com limites de 120 e 2000 caracteres, respectivamente.
+Categoria e coordenadas seguem as mesmas regras da pré-validação.
+
+O arquivo opcional deve ser enviado no futuro como um único campo `image` em
+`multipart/form-data`; os demais campos textuais mantêm esses nomes. O DTO modela
+a estrutura de um arquivo em memória já interpretada por Multer:
+
+```ts
+{
+  originalname: string;
+  mimetype: 'image/jpeg' | 'image/png' | 'image/webp';
+  size: number;
+  buffer: Buffer;
+}
+```
+
+São aceitos JPEG, PNG e WebP com tamanho maior que zero e no máximo 5 MiB. Não se
+valida conteúdo visual ou assinatura binária nesta preparação; o parser multipart
+e eventual armazenamento/upload pertencem à HU01.4. Campos adicionais são
+rejeitados pelo `ValidationPipe` global.
+
+`OccurrenceRegistrationService.prepareOccurrence(dto)` remove espaços das
+extremidades e chama `validateForRegistration` imediatamente, repetindo a
+validação de categoria ativa e região atendida. O resultado entrega apenas
+coordenadas originais, IDs confirmados, textos normalizados e a imagem opcional.
+A persistência e a autorização continuam fora deste método. O campo Prisma
+`title` já existe no modelo base de dados e é preenchido pela futura etapa de
+criação.
+
 ## Contrato de monitoramentos - HU04.1
 
 - `POST /monitorings`: autenticado; recebe `regionId`, `categoryId` ou ambos.
