@@ -41,4 +41,14 @@ export class OccurrencesController {
     void _body;
     return this.occurrencesService.validate(id);
   }
+
+  @Patch(':id/conclude')
+  @Auth('MODERATOR')
+  conclude(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() _body: ValidateOccurrenceDto,
+  ) {
+    void _body;
+    return this.occurrencesService.conclude(id);
+  }
 }

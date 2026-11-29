@@ -104,7 +104,11 @@ describe('Occurrence E2E', () => {
 
   describe('PATCH /occurrences/:id/validate (e2e)', () => {
     let app: INestApplication;
-    const occurrence = {findUnique: vi.fn(), update: vi.fn()};
+    const occurrence = {
+      findUnique: vi.fn(),
+      update: vi.fn(),
+      updateMany: vi.fn(),
+    };
 
     beforeAll(async () => {
       const module = await Test.createTestingModule({imports: [AppModule]})
@@ -153,6 +157,38 @@ describe('Occurrence E2E', () => {
         where: {id: 1},
         data: {validated: true},
       });
+    });
+
+    it('concludes a validated pending occurrence atomically', async () => {
+      const concludedAt = new Date('2026-11-29T12:00:00.000Z');
+      vi.useFakeTimers();
+      vi.setSystemTime(concludedAt);
+      occurrence.updateMany.mockResolvedValueOnce({count: 1});
+      occurrence.findUnique.mockResolvedValueOnce({
+        id: 1,
+        title: 'Via danificada',
+        createdBy: 42,
+        status: 'CONCLUDED',
+        validated: true,
+        concludedAt,
+      });
+
+      await request(app.getHttpServer())
+        .patch('/occurrences/1/conclude')
+        .set('Authorization', 'Bearer moderator')
+        .expect(200, {
+          id: 1,
+          title: 'Via danificada',
+          createdBy: 42,
+          status: 'CONCLUDED',
+          validated: true,
+          concludedAt: concludedAt.toISOString(),
+        });
+      expect(occurrence.updateMany).toHaveBeenCalledExactlyOnceWith({
+        where: {id: 1, status: 'PENDING', validated: true},
+        data: {status: 'CONCLUDED', concludedAt},
+      });
+      vi.useRealTimers();
     });
   });
 });

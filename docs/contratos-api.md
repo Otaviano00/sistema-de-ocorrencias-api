@@ -319,3 +319,30 @@ Exemplo de resposta:
 - Sem destinatários correspondentes, o método conclui sem enviar emails. Falhas de
   consulta ou envio são propagadas ao chamador.
 
+# Conclusão de ocorrência - HU10.3
+
+`PATCH /occurrences/:id/conclude` exige um token JWT com papel `MODERATOR` e não
+recebe corpo. Campos enviados retornam HTTP 400. A ocorrência deve existir, estar
+com `status: PENDING` e com `validated: true`. Quando essas condições são atendidas,
+a API altera atomicamente `status` para `CONCLUDED` e define `concludedAt` com o
+instante da transição.
+
+Uma ocorrência inexistente retorna HTTP 404. Ocorrência não validada ou já
+concluída retorna HTTP 409; repetir a conclusão também retorna HTTP 409. A
+resposta HTTP 200 usa o registro completo, inclusive o timestamp ISO-8601.
+
+```json
+{
+  "id": 7,
+  "title": "Buraco na via",
+  "status": "CONCLUDED",
+  "validated": true,
+  "concludedAt": "2026-11-29T12:00:00.000Z"
+}
+```
+
+A notificação de conclusão é best-effort e desacoplada por um `OccurrenceNotifier`
+opcional. A ausência ou falha do serviço de notificação não altera nem reverte a
+persistência concluída. Quando HU03.2 estiver disponível, o módulo consumidor pode
+fornecer o token `OCCURRENCE_NOTIFIER` adaptando `NotificationService`.
+

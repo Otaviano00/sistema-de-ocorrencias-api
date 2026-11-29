@@ -84,6 +84,72 @@ describe('NominatimProvider', () => {
     });
   });
 
+  it('maps fallback address fields from reverse geocoding', async () => {
+    server.use(
+      http.get(`${baseUrl}/reverse`, () =>
+        HttpResponse.json({
+          display_name: 'Fallback',
+          address: {
+            neighbourhood: 'Setor Norte',
+            town: 'Planaltina',
+          },
+        }),
+      ),
+    );
+
+    await expect(service.reverseGeocode(coordinates)).resolves.toMatchObject({
+      location: {
+        neighborhood: {name: 'Setor Norte', sourceField: 'neighbourhood'},
+        municipality: 'Planaltina',
+      },
+    });
+  });
+
+  it('maps an empty reverse geocoding address', async () => {
+    server.use(http.get(`${baseUrl}/reverse`, () => HttpResponse.json({})));
+
+    await expect(service.reverseGeocode(coordinates)).resolves.toMatchObject({
+      location: {
+        displayAddress: null,
+        neighborhood: null,
+        municipality: null,
+        state: null,
+        stateCode: null,
+        countryCode: null,
+      },
+    });
+  });
+
+  it('maps region search fallback fields', async () => {
+    server.use(
+      http.get(`${baseUrl}/search`, () =>
+        HttpResponse.json([
+          {
+            place_id: 123,
+            name: 'Fallback region',
+            address: {neighbourhood: 'Fallback region', municipality: 'City'},
+          },
+          {place_id: 124, name: 'Named region', address: {}},
+        ]),
+      ),
+    );
+
+    await expect(service.searchRegions('fallback')).resolves.toEqual([
+      {
+        providerId: '123',
+        name: 'Fallback region',
+        municipality: 'City',
+        state: null,
+      },
+      {
+        providerId: '124',
+        name: 'Named region',
+        municipality: null,
+        state: null,
+      },
+    ]);
+  });
+
   it('maps an upstream error payload to location not found', async () => {
     server.use(
       http.get(`${baseUrl}/reverse`, () =>

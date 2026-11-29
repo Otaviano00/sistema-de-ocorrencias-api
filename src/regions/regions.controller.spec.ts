@@ -55,6 +55,26 @@ describe('RegionsController', () => {
     );
   });
 
+  it('covers the default search and both update status branches', async () => {
+    service.search.mockResolvedValue([]);
+    service.activateExisting.mockResolvedValue({id: 1, isActive: true});
+    service.deactivate.mockResolvedValue({id: 1, isActive: false});
+
+    await expect(controller.search(undefined as never)).resolves.toEqual([]);
+    await expect(controller.updateStatus(1, {isActive: true})).resolves.toEqual(
+      {
+        id: 1,
+        isActive: true,
+      },
+    );
+    await expect(
+      controller.updateStatus(1, {isActive: false}),
+    ).resolves.toEqual({
+      id: 1,
+      isActive: false,
+    });
+  });
+
   it('delegates list, search, check and status changes', async () => {
     service.findAll.mockResolvedValue([{id: 1}]);
     service.search.mockResolvedValue([{providerId: '1'}]);
