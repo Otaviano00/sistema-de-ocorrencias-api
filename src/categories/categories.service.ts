@@ -10,6 +10,17 @@ export class CategoriesService {
     return this.prisma.category.findMany({orderBy: {name: 'asc'}});
   }
 
+  findAllActive() {
+    return this.prisma.category.findMany({
+      where: {isActive: true},
+      orderBy: {name: 'asc'},
+    });
+  }
+
+  findActiveById(id: number) {
+    return this.prisma.category.findUnique({where: {id}});
+  }
+
   create(dto: CategoryNameDto) {
     return this.prisma.category.create({
       data: {name: dto.name.trim(), isActive: true},

@@ -39,6 +39,27 @@ describe('CategoriesService', () => {
     });
   });
 
+  it('lists only active categories for registration', async () => {
+    const categories = [{id: 1, name: 'Buraco', isActive: true}];
+    prisma.category.findMany.mockResolvedValue(categories);
+
+    await expect(service.findAllActive()).resolves.toEqual(categories);
+    expect(prisma.category.findMany).toHaveBeenCalledExactlyOnceWith({
+      where: {isActive: true},
+      orderBy: {name: 'asc'},
+    });
+  });
+
+  it('looks up a category candidate by identifier', async () => {
+    const category = {id: 2, name: 'Buraco', isActive: true};
+    prisma.category.findUnique.mockResolvedValue(category);
+
+    await expect(service.findActiveById(2)).resolves.toEqual(category);
+    expect(prisma.category.findUnique).toHaveBeenCalledExactlyOnceWith({
+      where: {id: 2},
+    });
+  });
+
   it('creates an active category with a trimmed name', async () => {
     const category = {id: 1, name: 'Buraco', isActive: true};
     prisma.category.findUnique.mockResolvedValue(null);
