@@ -1,6 +1,9 @@
 import {ConflictException, NotFoundException} from '@nestjs/common';
 import {Test} from '@nestjs/testing';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {Prisma} from '../generated/prisma/client.js';
+import {MonitoringsService} from '../monitorings/monitorings.service.js';
+import {OccurrenceRegistrationService} from '../occurrence-registration/occurrence-registration.service.js';
 import {PrismaService} from '../prisma/prisma.service.js';
 import {OCCURRENCE_NOTIFIER} from './occurrence-notifier.js';
 import {OccurrencesService} from './occurrences.service.js';
@@ -30,7 +33,11 @@ describe('OccurrencesService', () => {
       providers: [
         OccurrencesService,
         {provide: PrismaService, useValue: prisma},
+        {provide: OccurrenceRegistrationService, useValue: {}},
+        {provide: MonitoringsService, useValue: {}},
         {provide: OCCURRENCE_NOTIFIER, useValue: notifier},
+        {provide: OccurrenceRegistrationService, useValue: {}},
+        {provide: MonitoringsService, useValue: {}},
       ],
     }).compile();
     service = module.get(OccurrencesService);
@@ -162,6 +169,8 @@ describe('OccurrencesService', () => {
         providers: [
           OccurrencesService,
           {provide: PrismaService, useValue: prisma},
+          {provide: OccurrenceRegistrationService, useValue: {}},
+          {provide: MonitoringsService, useValue: {}},
         ],
       }).compile();
       const serviceWithoutNotifier = module.get(OccurrencesService);
@@ -200,13 +209,8 @@ describe('OccurrencesService', () => {
         new NotFoundException('Ocorrência não encontrada.'),
       );
     });
-
-import {Prisma} from '../generated/prisma/client.js';
-import {PrismaService} from '../prisma/prisma.service.js';
-import {OccurrenceRegistrationService} from '../occurrence-registration/occurrence-registration.service.js';
-import {MonitoringsService} from '../monitorings/monitorings.service.js';
-import {OccurrencesService} from './occurrences.service.js';
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+  });
+});
 
 const dto = {
   title: ' Buraco na via ',
@@ -354,4 +358,5 @@ describe('OccurrencesService creation', () => {
     );
     expect(transaction.occurrence.create).not.toHaveBeenCalled();
     expect(monitorings.notifyOnNewOccurrence).not.toHaveBeenCalled();
-
+  });
+});
