@@ -135,7 +135,7 @@ class JwtTestGuard implements CanActivate {
 
 describe('OccurrencesController HTTP', () => {
   let app: INestApplication;
-  const service = {validate: vi.fn()};
+  const service = {validate: vi.fn(), conclude: vi.fn()};
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -232,6 +232,55 @@ describe('OccurrencesController HTTP', () => {
     );
     await request(app.getHttpServer())
       .patch('/occurrences/8/validate')
+      .set('Authorization', 'Bearer moderator')
+      .expect(409);
+  });
+
+  it('requires a moderator to conclude an occurrence', async () => {
+    await request(app.getHttpServer())
+      .patch('/occurrences/7/conclude')
+      .expect(401);
+    await request(app.getHttpServer())
+      .patch('/occurrences/7/conclude')
+      .set('Authorization', 'Bearer citizen')
+      .expect(403);
+  });
+
+  it('concludes a validated occurrence for a moderator', async () => {
+    const concluded = {
+      id: 7,
+      status: 'CONCLUDED',
+      validated: true,
+      concludedAt: new Date('2026-11-29T12:00:00.000Z'),
+    };
+    service.conclude.mockResolvedValue(concluded);
+
+    await request(app.getHttpServer())
+      .patch('/occurrences/7/conclude')
+      .set('Authorization', 'Bearer moderator')
+      .expect(200, {
+        ...concluded,
+        concludedAt: concluded.concludedAt.toISOString(),
+      });
+    expect(service.conclude).toHaveBeenCalledExactlyOnceWith(7);
+  });
+
+  it('rejects invalid conclusion requests and reports conflicts', async () => {
+    await request(app.getHttpServer())
+      .patch('/occurrences/not-a-number/conclude')
+      .set('Authorization', 'Bearer moderator')
+      .expect(400);
+    await request(app.getHttpServer())
+      .patch('/occurrences/7/conclude')
+      .set('Authorization', 'Bearer moderator')
+      .send({status: 'CONCLUDED'})
+      .expect(400);
+
+    service.conclude.mockRejectedValueOnce(
+      new ConflictException('A ocorrência já está concluída.'),
+    );
+    await request(app.getHttpServer())
+      .patch('/occurrences/7/conclude')
       .set('Authorization', 'Bearer moderator')
       .expect(409);
   });

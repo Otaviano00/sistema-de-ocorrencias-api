@@ -2,6 +2,7 @@ import {ConflictException, NotFoundException} from '@nestjs/common';
 import {Test} from '@nestjs/testing';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {PrismaService} from '../prisma/prisma.service.js';
+import {OCCURRENCE_NOTIFIER} from './occurrence-notifier.js';
 import {OccurrencesService} from './occurrences.service.js';
 
 describe('OccurrencesService', () => {
@@ -10,8 +11,10 @@ describe('OccurrencesService', () => {
     occurrence: {
       findUnique: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
     },
   };
+  const notifier = {notifyCompletion: vi.fn()};
 
   const pendingOccurrence = {
     id: 7,
@@ -27,6 +30,7 @@ describe('OccurrencesService', () => {
       providers: [
         OccurrencesService,
         {provide: PrismaService, useValue: prisma},
+        {provide: OCCURRENCE_NOTIFIER, useValue: notifier},
       ],
     }).compile();
     service = module.get(OccurrencesService);
@@ -79,5 +83,122 @@ describe('OccurrencesService', () => {
       new ConflictException('Não é possível validar uma ocorrência concluída.'),
     );
     expect(prisma.occurrence.update).not.toHaveBeenCalled();
+  });
+
+  describe('conclude', () => {
+    it('atomically concludes a validated pending occurrence', async () => {
+      const concludedAt = new Date('2026-11-29T12:00:00.000Z');
+      vi.useFakeTimers();
+      vi.setSystemTime(concludedAt);
+      prisma.occurrence.updateMany = vi.fn().mockResolvedValue({count: 1});
+      prisma.occurrence.findUnique.mockResolvedValue({
+        ...pendingOccurrence,
+        createdBy: 42,
+        validated: true,
+        status: 'CONCLUDED',
+        concludedAt,
+      });
+      notifier.notifyCompletion.mockResolvedValue(undefined);
+
+      await expect(service.conclude(7)).resolves.toEqual({
+        ...pendingOccurrence,
+        createdBy: 42,
+        validated: true,
+        status: 'CONCLUDED',
+        concludedAt,
+      });
+      expect(notifier.notifyCompletion).toHaveBeenCalledExactlyOnceWith(
+        42,
+        'Buraco na via',
+      );
+      expect(prisma.occurrence.updateMany).toHaveBeenCalledExactlyOnceWith({
+        where: {id: 7, status: 'PENDING', validated: true},
+        data: {status: 'CONCLUDED', concludedAt},
+      });
+      vi.useRealTimers();
+    });
+
+    it('keeps the conclusion successful when notification fails', async () => {
+      prisma.occurrence.updateMany.mockResolvedValue({count: 1});
+      prisma.occurrence.findUnique.mockResolvedValue({
+        ...pendingOccurrence,
+        createdBy: 42,
+        validated: true,
+        status: 'CONCLUDED',
+      });
+      notifier.notifyCompletion.mockRejectedValue(
+        new Error('email unavailable'),
+      );
+
+      await expect(service.conclude(7)).resolves.toMatchObject({
+        id: 7,
+        status: 'CONCLUDED',
+      });
+      await Promise.resolve();
+    });
+
+    it('rejects an occurrence that is not validated', async () => {
+      prisma.occurrence.updateMany = vi.fn().mockResolvedValue({count: 0});
+      prisma.occurrence.findUnique.mockResolvedValue(pendingOccurrence);
+
+      await expect(service.conclude(7)).rejects.toThrow(
+        new ConflictException(
+          'Somente ocorrências validadas podem ser concluídas.',
+        ),
+      );
+    });
+
+    it('returns 404 when the occurrence disappears after transition', async () => {
+      prisma.occurrence.updateMany.mockResolvedValue({count: 1});
+      prisma.occurrence.findUnique.mockResolvedValue(null);
+
+      await expect(service.conclude(7)).rejects.toThrow(
+        new NotFoundException('Ocorrência não encontrada.'),
+      );
+    });
+
+    it('concludes without a configured notifier', async () => {
+      const module = await Test.createTestingModule({
+        providers: [
+          OccurrencesService,
+          {provide: PrismaService, useValue: prisma},
+        ],
+      }).compile();
+      const serviceWithoutNotifier = module.get(OccurrencesService);
+      prisma.occurrence.updateMany.mockResolvedValue({count: 1});
+      prisma.occurrence.findUnique.mockResolvedValue({
+        ...pendingOccurrence,
+        createdBy: 42,
+        validated: true,
+        status: 'CONCLUDED',
+      });
+
+      await expect(serviceWithoutNotifier.conclude(7)).resolves.toMatchObject({
+        status: 'CONCLUDED',
+      });
+    });
+
+    it('returns 409 when the occurrence was already concluded', async () => {
+      prisma.occurrence.updateMany = vi.fn().mockResolvedValue({count: 0});
+      prisma.occurrence.findUnique.mockResolvedValue({
+        ...pendingOccurrence,
+        validated: true,
+        status: 'CONCLUDED',
+        concludedAt: new Date(),
+      });
+
+      await expect(service.conclude(7)).rejects.toThrow(
+        new ConflictException('A ocorrência já está concluída.'),
+      );
+    });
+
+    it('returns 404 when the occurrence does not exist', async () => {
+      prisma.occurrence.updateMany = vi.fn().mockResolvedValue({count: 0});
+      prisma.occurrence.findUnique.mockResolvedValue(null);
+
+      await expect(service.conclude(999)).rejects.toThrow(
+        new NotFoundException('Ocorrência não encontrada.'),
+      );
+    });
   });
 });
