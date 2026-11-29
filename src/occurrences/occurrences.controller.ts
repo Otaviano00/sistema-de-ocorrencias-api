@@ -1,10 +1,14 @@
 import {
   BadRequestException,
+  Body,
   Controller,
   Get,
   Param,
   ParseIntPipe,
+  Patch,
 } from '@nestjs/common';
+import {Auth} from '../auth/auth.decorator.js';
+import {ValidateOccurrenceDto} from './dto/validate-occurrence.dto.js';
 import {OccurrencesService} from './occurrences.service.js';
 
 const MAX_OCCURRENCE_ID = 2_147_483_647;
@@ -25,7 +29,16 @@ export class OccurrencesController {
         'ID da ocorrência fora do intervalo válido',
       );
     }
-
     return this.occurrencesService.findById(id);
+  }
+
+  @Patch(':id/validate')
+  @Auth('MODERATOR')
+  validate(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() _body: ValidateOccurrenceDto,
+  ) {
+    void _body;
+    return this.occurrencesService.validate(id);
   }
 }

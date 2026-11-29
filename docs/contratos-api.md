@@ -226,6 +226,28 @@ Para abrir um marcador, use seu `id` na consulta de detalhe.
 
 A resposta atual omite `title` e `validated`. A interface pode exibir
 `Ocorrência #1` a partir do `id`.
+# Contrato de validação de ocorrências - HU10.1
+
+`PATCH /occurrences/:id/validate` exige um token JWT com papel `MODERATOR`.
+Não recebe corpo: campos enviados retornam HTTP 400. O recurso define o atributo
+`validated` como `true` sem alterar `status`; uma ocorrência validada permanece
+`PENDING` até que outro fluxo conclua o atendimento.
+
+A operação é idempotente: repetir a chamada em uma ocorrência pendente já
+validada retorna HTTP 200 sem nova atualização. Ocorrência inexistente retorna
+HTTP 404. Ocorrência `CONCLUDED`, validada ou não, retorna HTTP 409 e não pode
+ser validada novamente. As respostas usam o registro completo da ocorrência.
+
+Exemplo de resposta:
+
+```json
+{
+  "id": 7,
+  "title": "Buraco na via",
+  "status": "PENDING",
+  "validated": true
+}
+```
 ## Notificações para novas ocorrências - HU04.2
 
 - `MonitoringsService.notifyOnNewOccurrence(occurrence)` é o contrato interno que

@@ -63,7 +63,9 @@ model Category {
 
 model Occurrence {
   id          Int      @id @default(autoincrement())
+  title       String
   status      OccurrenceStatus   @default(PENDING)
+  validated   Boolean  @default(false)
   description String   @db.Text
   cover       String?
   latitude    Float

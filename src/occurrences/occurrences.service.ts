@@ -1,18 +1,18 @@
-import {Injectable, NotFoundException} from '@nestjs/common';
+import {ConflictException, Injectable, NotFoundException} from '@nestjs/common';
 import {PrismaService} from '../prisma/prisma.service.js';
 
 @Injectable()
 export class OccurrencesService {
-  constructor(private readonly prismaService: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   findAll() {
-    return this.prismaService.occurrence.findMany({
+    return this.prisma.occurrence.findMany({
       select: {id: true, latitude: true, longitude: true, status: true},
     });
   }
 
   async findById(id: number) {
-    const occurrence = await this.prismaService.occurrence.findUnique({
+    const occurrence = await this.prisma.occurrence.findUnique({
       where: {id},
       select: {
         id: true,
@@ -25,9 +25,7 @@ export class OccurrencesService {
         cover: true,
       },
     });
-
     if (!occurrence) throw new NotFoundException('Ocorrência não encontrada');
-
     return {
       id: occurrence.id,
       description: occurrence.description,
@@ -38,5 +36,20 @@ export class OccurrencesService {
       status: occurrence.status,
       cover: occurrence.cover,
     };
+  }
+
+  async validate(id: number) {
+    const occurrence = await this.prisma.occurrence.findUnique({where: {id}});
+    if (!occurrence) throw new NotFoundException('Ocorrência não encontrada.');
+    if (occurrence.status === 'CONCLUDED') {
+      throw new ConflictException(
+        'Não é possível validar uma ocorrência concluída.',
+      );
+    }
+    if (occurrence.validated) return occurrence;
+    return this.prisma.occurrence.update({
+      where: {id},
+      data: {validated: true},
+    });
   }
 }
