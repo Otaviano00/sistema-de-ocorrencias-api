@@ -8,6 +8,10 @@ describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
 
   beforeEach(async () => {
+    process.env.RESEND_API_URL = 'https://email.example.test';
+    process.env.RESEND_API_TOKEN = 'e2e-test-key';
+    process.env.EMAIL_FROM = 'e2e@example.test';
+
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -24,6 +28,6 @@ describe('AppController (e2e)', () => {
   });
 
   afterEach(async () => {
-    await app.close();
+    await app?.close();
   });
 });
