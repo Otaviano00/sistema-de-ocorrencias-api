@@ -4,7 +4,6 @@ import {
   Body,
   Controller,
   Get,
-  Headers,
   Param,
   ParseIntPipe,
   Patch,
@@ -69,12 +68,8 @@ export class OccurrencesController {
   @Auth()
   create(
     @Body() dto: CreateOccurrenceDto,
-    @Headers('idempotency-key') requestKey: string | undefined,
     @Req() request: AuthenticatedRequest,
   ) {
-    const normalizedKey = requestKey?.trim();
-    if (!normalizedKey || normalizedKey.length > 128)
-      throw new BadRequestException('Cabeçalho Idempotency-Key inválido.');
-    return this.occurrencesService.create(request.user.id, dto, normalizedKey);
+    return this.occurrencesService.create(dto, request.user.id);
   }
 }

@@ -237,7 +237,6 @@ const persisted = {
   regionId: 1,
   cover: 'foto.jpg',
   createdAt: new Date('2026-11-29T12:00:00Z'),
-  requestKey: 'request-1',
 };
 
 describe('OccurrencesService creation', () => {
@@ -286,9 +285,7 @@ describe('OccurrencesService creation', () => {
   });
 
   it('prepares, revalidates and persists atomically for the authenticated author', async () => {
-    await expect(service.create(10, dto, 'request-1')).resolves.toEqual(
-      persisted,
-    );
+    await expect(service.create(dto, 10)).resolves.toEqual(persisted);
 
     expect(registration.prepareOccurrence).toHaveBeenCalledExactlyOnceWith(dto);
     expect(prisma.$transaction).toHaveBeenCalledOnce();
@@ -303,7 +300,6 @@ describe('OccurrencesService creation', () => {
         latitude: -15.763,
         longitude: -47.878,
         cover: 'foto.jpg',
-        requestKey: 'request-1',
       },
     });
     expect(monitorings.notifyOnNewOccurrence).toHaveBeenCalledExactlyOnceWith(
@@ -311,40 +307,12 @@ describe('OccurrencesService creation', () => {
     );
   });
 
-  it('returns an existing request without preparing or notifying again', async () => {
-    prisma.occurrence.findUnique.mockResolvedValue(persisted);
-
-    await expect(service.create(10, dto, 'request-1')).resolves.toEqual(
-      persisted,
-    );
-    expect(registration.prepareOccurrence).not.toHaveBeenCalled();
-    expect(prisma.$transaction).not.toHaveBeenCalled();
-    expect(monitorings.notifyOnNewOccurrence).not.toHaveBeenCalled();
-  });
-
-  it('recovers a concurrent duplicate using the unique author and key', async () => {
-    const duplicate = new Prisma.PrismaClientKnownRequestError('duplicate', {
-      code: 'P2002',
-      clientVersion: 'test',
-      meta: {target: ['created_by', 'request_key']},
-    });
-    transaction.occurrence.create.mockRejectedValue(duplicate);
-    prisma.occurrence.findUnique
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce(persisted);
-
-    await expect(service.create(10, dto, 'request-1')).resolves.toEqual(
-      persisted,
-    );
-    expect(monitorings.notifyOnNewOccurrence).not.toHaveBeenCalled();
-  });
-
   it('does not notify when persistence fails', async () => {
     transaction.occurrence.create.mockRejectedValue(
       new Error('database unavailable'),
     );
 
-    await expect(service.create(10, dto, 'request-1')).rejects.toThrow(
+    await expect(service.create(dto, 10)).rejects.toThrow(
       'database unavailable',
     );
     expect(monitorings.notifyOnNewOccurrence).not.toHaveBeenCalled();
@@ -353,9 +321,7 @@ describe('OccurrencesService creation', () => {
   it('does not persist when registration preparation fails', async () => {
     registration.prepareOccurrence.mockRejectedValue(new Error('inactive'));
 
-    await expect(service.create(10, dto, 'request-1')).rejects.toThrow(
-      'inactive',
-    );
+    await expect(service.create(dto, 10)).rejects.toThrow('inactive');
     expect(transaction.occurrence.create).not.toHaveBeenCalled();
     expect(monitorings.notifyOnNewOccurrence).not.toHaveBeenCalled();
   });

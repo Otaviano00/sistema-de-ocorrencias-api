@@ -1,4 +1,3 @@
-import {BadRequestException} from '@nestjs/common';
 import {Reflector} from '@nestjs/core';
 import {Test} from '@nestjs/testing';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
@@ -52,30 +51,14 @@ describe('OccurrencesController', () => {
     expect(service.conclude).toHaveBeenCalledExactlyOnceWith(7);
   });
 
-  it('delegates creation with authenticated id and key', async () => {
+  it('delegates creation with the authenticated author and no key', async () => {
     const created = {id: 9, status: 'PENDING'};
     service.create.mockResolvedValue(created);
     const dto = {title: 'Via danificada'};
-    await expect(
-      controller.create(dto as never, 'request-1', {user: {id: 10}} as never),
-    ).resolves.toBe(created);
-    expect(service.create).toHaveBeenCalledExactlyOnceWith(
-      10,
-      dto,
-      'request-1',
-    );
-  });
 
-  it.each([undefined, '', ' '.repeat(3), 'x'.repeat(129)])(
-    'rejects invalid idempotency key %j',
-    key => {
-      expect(() =>
-        controller.create(
-          {} as never,
-          key as string,
-          {user: {id: 10}} as never,
-        ),
-      ).toThrow(BadRequestException);
-    },
-  );
+    await expect(
+      controller.create(dto as never, {user: {id: 10}} as never),
+    ).resolves.toBe(created);
+    expect(service.create).toHaveBeenCalledExactlyOnceWith(dto, 10);
+  });
 });

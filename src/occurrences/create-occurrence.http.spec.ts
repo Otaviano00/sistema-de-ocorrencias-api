@@ -5,10 +5,10 @@ import {
   UnauthorizedException,
   ValidationPipe,
 } from '@nestjs/common';
-import {AuthGuard} from '@nestjs/passport';
 import {Test} from '@nestjs/testing';
 import request from 'supertest';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {AuthGuard} from '@nestjs/passport';
 import {RolesGuard} from '../auth/guard/roles.guard.js';
 import {OccurrencesController} from './occurrences.controller.js';
 import {OccurrencesService} from './occurrences.service.js';
@@ -16,7 +16,8 @@ import {OccurrencesService} from './occurrences.service.js';
 class JwtTestGuard implements CanActivate {
   canActivate(context: ExecutionContext) {
     const req = context.switchToHttp().getRequest();
-    if (!req.headers.authorization) throw new UnauthorizedException();
+    if (!req.headers.authorization)
+      throw new UnauthorizedException('Unauthorized');
     req.user = {id: 10, role: 'CITIZEN'};
     return true;
   }
@@ -56,38 +57,23 @@ describe('POST /occurrences', () => {
   });
   afterEach(async () => app.close());
 
-  it('requires authentication', async () => {
+  it('requires authentication and a key is unnecessary', async () => {
     await request(app.getHttpServer())
       .post('/occurrences')
-      .set('Idempotency-Key', 'request-1')
       .send(payload)
       .expect(401);
     expect(service.create).not.toHaveBeenCalled();
   });
 
-  it.each([undefined, '', 'x'.repeat(129)])(
-    'requires a valid key',
-    async key => {
-      const call = request(app.getHttpServer())
-        .post('/occurrences')
-        .set('Authorization', 'Bearer citizen')
-        .send(payload);
-      if (key !== undefined) call.set('Idempotency-Key', key);
-      await call.expect(400);
-    },
-  );
-
-  it('creates with req.user.id and returns 201', async () => {
+  it('associates an authenticated author without requiring a key', async () => {
     await request(app.getHttpServer())
       .post('/occurrences')
       .set('Authorization', 'Bearer citizen')
-      .set('Idempotency-Key', 'request-1')
       .send(payload)
       .expect(201, {id: 9, status: 'PENDING'});
     expect(service.create).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining(payload),
       10,
-      payload,
-      'request-1',
     );
   });
 });

@@ -384,9 +384,8 @@ fornecer o token `OCCURRENCE_NOTIFIER` adaptando `NotificationService`.
 
 ## Confirmar o registro - HU01.4
 
-`POST /occurrences` exige autenticação, um cabeçalho `Idempotency-Key` entre 1 e
-128 caracteres e corpo `CreateOccurrenceDto`. A API revalida região e categoria,
-registra a ocorrência como `PENDING`, associa o usuário autenticado e retorna a
-entidade persistida. Repetições do mesmo usuário e chave retornam o registro
-original sem duplicar nem reenviar notificações. Após a persistência, os
-monitoramentos correspondentes são notificados uma única vez por destinatário.
+`POST /occurrences` exige autenticação e recebe um corpo `CreateOccurrenceDto`,
+sem chave de idempotência. A API revalida região e categoria, registra a ocorrência
+como `PENDING`, associa o usuário autenticado e retorna a entidade persistida.
+Após a persistência, os monitoramentos correspondentes são notificados uma única
+vez por destinatário.
