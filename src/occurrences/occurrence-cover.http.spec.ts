@@ -66,4 +66,12 @@ describe('Occurrence cover HTTP', () => {
       );
     },
   );
+
+  it('returns 404 when the occurrence has no stored image', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/occurrences/248/cover')
+      .expect(404);
+
+    expect(response.body.message).toBe('Imagem da ocorrência não encontrada');
+  });
 });
