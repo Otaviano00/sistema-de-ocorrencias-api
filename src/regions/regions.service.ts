@@ -118,14 +118,16 @@ export class RegionsService {
       );
     }
 
-    const neighborhood = lookup.location.neighborhood?.name.trim() || null;
+    const providerNeighborhood =
+      lookup.location.neighborhood?.name.trim() || null;
+    const regionName = providerNeighborhood || lookup.location.municipality;
     const location: RegionLocation = {
-      neighborhood,
+      neighborhood: regionName,
       municipality: lookup.location.municipality,
       state: lookup.location.state,
       displayAddress: lookup.location.displayAddress,
     };
-    if (!neighborhood) {
+    if (!regionName) {
       return this.failure(
         'INCONCLUSIVE_NEIGHBORHOOD',
         'Não foi possível identificar o bairro com segurança.',
@@ -135,7 +137,7 @@ export class RegionsService {
 
     const regions = await this.prisma.region.findMany();
     const candidates = regions.filter(
-      region => normalize(region.name) === normalize(neighborhood),
+      region => normalize(region.name) === normalize(regionName),
     );
     const activeRegion = candidates.find(region =>
       this.hasMatchingContext(region, lookup.location),

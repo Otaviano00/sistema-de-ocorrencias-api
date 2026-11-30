@@ -159,6 +159,38 @@ describe('RegionsController HTTP authorization', () => {
     },
   );
 
+  it.each([
+    'LOCATION_NOT_FOUND',
+    'INCONCLUSIVE_NEIGHBORHOOD',
+    'REGION_NOT_ATTENDED',
+  ] as const)('returns HTTP 422 for denied %s verification', async reason => {
+    service.verifyCoordinates.mockResolvedValueOnce({
+      allowed: false,
+      reason,
+      message: 'Cadastro não permitido.',
+    });
+
+    await request(app.getHttpServer())
+      .post('/regions/check')
+      .set('Authorization', 'Bearer citizen')
+      .send({latitude: -15.763, longitude: -47.878})
+      .expect(422);
+  });
+
+  it('returns HTTP 502 when the maps provider is unavailable', async () => {
+    service.verifyCoordinates.mockResolvedValueOnce({
+      allowed: false,
+      reason: 'EXTERNAL_FAILURE',
+      message: 'A consulta ao serviço de mapas falhou.',
+    });
+
+    await request(app.getHttpServer())
+      .post('/regions/check')
+      .set('Authorization', 'Bearer citizen')
+      .send({latitude: -15.763, longitude: -47.878})
+      .expect(502);
+  });
+
   it('rejects invalid or extra fields on POST /regions/check with HTTP 400', async () => {
     await request(app.getHttpServer())
       .post('/regions/check')

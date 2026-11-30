@@ -6,14 +6,14 @@ describe('NominatimClientConfig', () => {
   it('configures the client from the environment', () => {
     const config = new NominatimClientConfig(
       new ConfigService({
-        NOMINATIM_API_URL: 'https://nominatim.test',
-        NOMINATIM_TIMEOUT: '2s',
+        NOMINATIM_API_URL: 'https://nominatim.test/reverse',
+        NOMINATIM_TIMEOUT_MS: 2000,
       }),
     );
 
     expect(config.createHttpClientOptions()).toEqual({
       baseUrl: 'https://nominatim.test',
-      timeout: '2s',
+      timeout: '2000ms',
       retry: {
         attempts: 3,
         methods: ['GET'],

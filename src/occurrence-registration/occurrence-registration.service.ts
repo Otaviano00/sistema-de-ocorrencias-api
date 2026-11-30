@@ -1,4 +1,5 @@
 import {
+  BadGatewayException,
   BadRequestException,
   Injectable,
   NotFoundException,
@@ -31,6 +32,9 @@ export class OccurrenceRegistrationService {
       longitude: dto.longitude,
     });
     if (!verification.allowed) {
+      if (verification.reason === 'EXTERNAL_FAILURE') {
+        throw new BadGatewayException(verification);
+      }
       throw new UnprocessableEntityException(verification);
     }
 
