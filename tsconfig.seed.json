@@ -11,6 +11,7 @@
   "include": [
     "prisma/seed.production.ts",
     "prisma/production-seed-data.ts",
+    "prisma/production-seed-config.ts",
     "src/prisma/prisma-pg.config.ts"
   ]
 }
