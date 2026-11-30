@@ -1,4 +1,11 @@
-import {ApiBearerAuth, ApiOperation, ApiQuery, ApiTags} from '@nestjs/swagger';
+import {
+  ApiBadGatewayResponse,
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+  ApiUnprocessableEntityResponse,
+} from '@nestjs/swagger';
 import {
   Body,
   Controller,
@@ -7,6 +14,8 @@ import {
   Param,
   ParseIntPipe,
   Patch,
+  HttpException,
+  HttpStatus,
   Post,
   Query,
 } from '@nestjs/common';
@@ -41,10 +50,22 @@ export class RegionsController {
   @Post('check')
   @ApiOperation({summary: 'Verificar atendimento por coordenadas'})
   @ApiBearerAuth()
+  @ApiUnprocessableEntityResponse({
+    description: 'Coordenadas processadas, mas cadastro não permitido.',
+  })
+  @ApiBadGatewayResponse({description: 'Serviço de mapas indisponível.'})
   @HttpCode(200)
   @Auth()
-  check(@Body() dto: VerifyRegionCoordinatesDto) {
-    return this.regionsService.verifyCoordinates(dto);
+  async check(@Body() dto: VerifyRegionCoordinatesDto) {
+    const result = await this.regionsService.verifyCoordinates(dto);
+    if (result.allowed) return result;
+
+    throw new HttpException(
+      result,
+      result.reason === 'EXTERNAL_FAILURE'
+        ? HttpStatus.BAD_GATEWAY
+        : HttpStatus.UNPROCESSABLE_ENTITY,
+    );
   }
 
   @Post()

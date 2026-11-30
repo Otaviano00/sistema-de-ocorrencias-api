@@ -150,12 +150,6 @@ describe('OccurrenceRegistrationService', () => {
       message: 'A consulta ao serviço de mapas falhou.',
     });
 
-    await expect(service.preflight(dto)).rejects.toThrow(
-      new UnprocessableEntityException({
-        allowed: false,
-        reason: 'EXTERNAL_FAILURE',
-        message: 'A consulta ao serviço de mapas falhou.',
-      }),
-    );
+    await expect(service.preflight(dto)).rejects.toMatchObject({status: 502});
   });
 });

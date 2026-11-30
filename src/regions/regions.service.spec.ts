@@ -138,6 +138,48 @@ describe('RegionsService', () => {
     });
   });
 
+  it('uses municipality as region when neighborhood is unavailable', async () => {
+    maps.reverseGeocode.mockResolvedValue({
+      success: true,
+      location: {
+        ...baseLocation,
+        neighborhood: null,
+        municipality: 'Samambaia',
+        displayAddress: 'QR 115, Samambaia, Distrito Federal, Brasil',
+      },
+    });
+    prisma.region.findMany.mockResolvedValue([
+      {
+        id: 8,
+        providerId: 'samambaia',
+        name: 'Samambaia',
+        municipality: 'Samambaia',
+        state: 'Distrito Federal',
+        isActive: true,
+      },
+    ]);
+
+    await expect(
+      service.verifyCoordinates({latitude: -15.878, longitude: -48.09}),
+    ).resolves.toEqual({
+      allowed: true,
+      region: {
+        id: 8,
+        providerId: 'samambaia',
+        name: 'Samambaia',
+        municipality: 'Samambaia',
+        state: 'Distrito Federal',
+        isActive: true,
+      },
+      location: {
+        neighborhood: 'Samambaia',
+        municipality: 'Samambaia',
+        state: 'Distrito Federal',
+        displayAddress: 'QR 115, Samambaia, Distrito Federal, Brasil',
+      },
+    });
+  });
+
   it('denies coordinates in an inactive region', async () => {
     maps.reverseGeocode.mockResolvedValue({
       success: true,
@@ -303,7 +345,7 @@ describe('RegionsService', () => {
     });
   });
 
-  it('returns INCONCLUSIVE_NEIGHBORHOOD when provider returns null or blank neighborhood', async () => {
+  it('uses municipality when provider returns null or blank neighborhood', async () => {
     maps.reverseGeocode.mockResolvedValue({
       success: true,
       location: {
@@ -319,10 +361,10 @@ describe('RegionsService', () => {
 
     expect(result).toEqual({
       allowed: false,
-      reason: 'INCONCLUSIVE_NEIGHBORHOOD',
+      reason: 'REGION_NOT_ATTENDED',
       message: expect.any(String),
       location: {
-        neighborhood: null,
+        neighborhood: 'Brasília',
         municipality: 'Brasília',
         state: 'Distrito Federal',
         displayAddress: 'Asa Norte, Brasília, Distrito Federal, Brasil',
@@ -341,16 +383,16 @@ describe('RegionsService', () => {
       service.verifyCoordinates({latitude: -15.79, longitude: -47.88}),
     ).resolves.toEqual({
       allowed: false,
-      reason: 'INCONCLUSIVE_NEIGHBORHOOD',
+      reason: 'REGION_NOT_ATTENDED',
       message: expect.any(String),
       location: {
-        neighborhood: null,
+        neighborhood: 'Brasília',
         municipality: 'Brasília',
         state: 'Distrito Federal',
         displayAddress: 'Asa Norte, Brasília, Distrito Federal, Brasil',
       },
     });
-    expect(prisma.region.findMany).not.toHaveBeenCalled();
+    expect(prisma.region.findMany).toHaveBeenCalledTimes(2);
   });
 
   it('returns INCONCLUSIVE_NEIGHBORHOOD when municipality or state context is missing for a matching region', async () => {

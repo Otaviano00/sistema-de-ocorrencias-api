@@ -45,7 +45,7 @@ jobs:
       # Apenas valores de teste. Segredos reais ficam restritos à produção.
       JWT_SECRET: test-jwt-secret-for-ci
       NOMINATIM_API_URL: https://nominatim.openstreetmap.org
-      NOMINATIM_TIMEOUT: 5s
+      NOMINATIM_TIMEOUT_MS: '5000'
       RESEND_API_URL: https://api.resend.test
       RESEND_API_TOKEN: test-resend-token
       EMAIL_FROM: no-reply@example.test

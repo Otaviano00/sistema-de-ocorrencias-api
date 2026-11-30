@@ -102,7 +102,7 @@ Acrescente ao `.env` as variáveis de `.env.maps.example`, preservando as demais
 
 | Variável | Regra |
 | --- | --- |
-| `NOMINATIM_API_URL` | Obrigatória: URL HTTP(S) completa do reverse, sem credenciais, query ou fragmento |
+| `NOMINATIM_API_URL` | Obrigatória: URL base HTTP(S) do Nominatim, sem `/reverse`, query ou fragmento |
 | `NOMINATIM_USER_AGENT` | Obrigatória: identificação em uma linha; use nome/versão e contato real |
 | `NOMINATIM_TIMEOUT_MS` | Inteiro positivo; padrão 5000 milissegundos |
 
@@ -162,10 +162,12 @@ Os testes usam mocks e MSW, sem Nominatim real ou banco. Referências:
 - `POST /regions/check`: exige autenticação e recebe
   `{ "latitude": number, "longitude": number }`.
 - Responde HTTP 200 com `allowed: true`, a região atendida e o contexto retornado
-  pelo provedor quando o bairro corresponde a uma região ativa.
-- Quando o cadastro deve ser bloqueado, responde HTTP 200 com `allowed: false`
-  e um `reason` entre `LOCATION_NOT_FOUND`, `INCONCLUSIVE_NEIGHBORHOOD`,
-  `REGION_NOT_ATTENDED` ou `EXTERNAL_FAILURE`.
+  pelo provedor quando o bairro ou município corresponde a uma região ativa.
+- Quando o cadastro deve ser bloqueado após processar as coordenadas, responde
+  HTTP 422 com `allowed: false` e `reason` igual a `LOCATION_NOT_FOUND`,
+  `INCONCLUSIVE_NEIGHBORHOOD` ou `REGION_NOT_ATTENDED`.
+- Falha de consulta ao provedor externo responde HTTP 502 com
+  `reason: EXTERNAL_FAILURE`.
 - Coordenadas inválidas ou campos adicionais retornam HTTP 400.
 
 ## Pré-validação territorial e de categoria - HU01.2
@@ -211,8 +213,8 @@ A resposta de sucesso usa HTTP 200:
 }
 ```
 
-Uma região não atendida, inativa, não encontrada ou inconclusiva, e falha externa
-sem confirmação territorial retornam HTTP 422. O corpo preserva `allowed: false`,
+Uma região não atendida, inativa, não encontrada ou inconclusiva retorna HTTP 422.
+Falha externa do serviço de mapas retorna HTTP 502. O corpo preserva `allowed: false`,
 `reason` e `message` de `RegionsService.verifyCoordinates`, além do contexto
 geográfico quando disponível.
 
