@@ -333,7 +333,8 @@ export class OccurrencesService {
    * - Validates and prepares `dto` via `registration.prepareOccurrence(dto)`.
    * - Persists a new occurrence inside a Prisma transaction with
    *   `status: 'PENDING'`, `createdBy: authorId`, and `cover` set to the
-   *   uploaded image's `originalname` (or `null`).
+   *   uploaded image's `originalname` (or `null`). When an image is present,
+   *   its bytes and MIME type are stored atomically in `occurrence_images`.
    * - Dispatches matching monitoring notifications via
    *   `monitorings.notifyOnNewOccurrence(occurrence)` and returns `occurrence`.
    */
@@ -351,6 +352,14 @@ export class OccurrencesService {
           latitude: prepared.latitude,
           longitude: prepared.longitude,
           cover: prepared.image?.originalname ?? null,
+          ...(prepared.image && {
+            image: {
+              create: {
+                data: prepared.image.buffer,
+                mimeType: prepared.image.mimetype,
+              },
+            },
+          }),
         },
       }),
     );
