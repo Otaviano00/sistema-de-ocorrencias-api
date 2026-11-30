@@ -235,6 +235,30 @@ export class OccurrencesService {
   }
 
   /**
+   * Retrieves the stored image bytes of an occurrence.
+   *
+   * @param id Numeric identifier of the occurrence.
+   * @returns Promise resolving to the image bytes and MIME type.
+   * @throws {NotFoundException} When the occurrence has no stored image.
+   *
+   * **Input assertion (precondition):**
+   * - `id` is a positive integer.
+   *
+   * **Output assertion (postcondition):**
+   * - Returns `{data, mimeType}` from `occurrence_images` or throws
+   *   `NotFoundException`; no table is changed.
+   */
+  async findCover(id: number) {
+    const image = await this.prisma.occurrenceImage.findUnique({
+      where: {occurrenceId: id},
+      select: {data: true, mimeType: true},
+    });
+    if (!image)
+      throw new NotFoundException('Imagem da ocorrência não encontrada');
+    return image;
+  }
+
+  /**
    * Marks a pending occurrence as validated by a moderator.
    *
    * @param id Numeric identifier of the occurrence.
@@ -333,7 +357,8 @@ export class OccurrencesService {
    * - Validates and prepares `dto` via `registration.prepareOccurrence(dto)`.
    * - Persists a new occurrence inside a Prisma transaction with
    *   `status: 'PENDING'`, `createdBy: authorId`, and `cover` set to the
-   *   uploaded image's `originalname` (or `null`).
+   *   uploaded image's `originalname` (or `null`). When an image is present,
+   *   its bytes and MIME type are stored atomically in `occurrence_images`.
    * - Dispatches matching monitoring notifications via
    *   `monitorings.notifyOnNewOccurrence(occurrence)` and returns `occurrence`.
    */
@@ -351,6 +376,14 @@ export class OccurrencesService {
           latitude: prepared.latitude,
           longitude: prepared.longitude,
           cover: prepared.image?.originalname ?? null,
+          ...(prepared.image && {
+            image: {
+              create: {
+                data: prepared.image.buffer as Uint8Array<ArrayBuffer>,
+                mimeType: prepared.image.mimetype,
+              },
+            },
+          }),
         },
       }),
     );

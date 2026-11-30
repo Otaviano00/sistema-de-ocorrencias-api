@@ -83,8 +83,19 @@ model Occurrence {
   region      Region   @relation(fields: [regionId], references: [id])
 
   followUps   FollowUp[]
+  image       OccurrenceImage?
 
   @@map("occurrences")
+}
+
+model OccurrenceImage {
+  id           Int        @id @default(autoincrement())
+  occurrenceId Int        @unique @map("occurrence_id")
+  occurrence   Occurrence @relation(fields: [occurrenceId], references: [id], onDelete: Cascade)
+  data         Bytes
+  mimeType     String     @map("mime_type")
+
+  @@map("occurrence_images")
 }
 
 model FollowUp {

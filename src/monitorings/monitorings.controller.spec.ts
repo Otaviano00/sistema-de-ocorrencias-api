@@ -2,6 +2,7 @@ import {Reflector} from '@nestjs/core';
 import {Test} from '@nestjs/testing';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {RolesGuard} from '../auth/guard/roles.guard.js';
+import {CreateMonitoringDto} from './dto/create-monitoring.dto.js';
 import {MonitoringsController} from './monitorings.controller.js';
 import {MonitoringsService} from './monitorings.service.js';
 
@@ -67,7 +68,9 @@ describe('MonitoringsController', () => {
     });
     expect(service.findOneByUser).toHaveBeenCalledExactlyOnceWith(7, 1);
 
-    await expect(controller.create(req, {regionId: 1})).resolves.toEqual({
+    await expect(
+      controller.create(req, {regionId: 1} as CreateMonitoringDto),
+    ).resolves.toEqual({
       id: 2,
       userId: 7,
       regionId: 1,

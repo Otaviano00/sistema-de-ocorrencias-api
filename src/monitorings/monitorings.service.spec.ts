@@ -8,7 +8,11 @@ import {Test} from '@nestjs/testing';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {NotificationService} from '../notification/notification.service.js';
 import {PrismaService} from '../prisma/prisma.service.js';
+import {CreateMonitoringDto} from './dto/create-monitoring.dto.js';
 import {MonitoringsService} from './monitorings.service.js';
+
+const criteria = (data: Pick<CreateMonitoringDto, 'regionId' | 'categoryId'>) =>
+  data as CreateMonitoringDto;
 
 describe('MonitoringsService', () => {
   let service: MonitoringsService;
@@ -92,7 +96,9 @@ describe('MonitoringsService', () => {
       prisma.followUp.findFirst.mockResolvedValue(null);
       prisma.followUp.create.mockResolvedValue(created);
 
-      await expect(service.create(5, {regionId: 1})).resolves.toEqual(created);
+      await expect(service.create(5, criteria({regionId: 1}))).resolves.toEqual(
+        created,
+      );
       expect(prisma.region.findUnique).toHaveBeenCalledExactlyOnceWith({
         where: {id: 1},
       });
@@ -134,9 +140,9 @@ describe('MonitoringsService', () => {
       prisma.followUp.findFirst.mockResolvedValue(null);
       prisma.followUp.create.mockResolvedValue(created);
 
-      await expect(service.create(5, {categoryId: 2})).resolves.toEqual(
-        created,
-      );
+      await expect(
+        service.create(5, criteria({categoryId: 2})),
+      ).resolves.toEqual(created);
       expect(prisma.region.findUnique).not.toHaveBeenCalled();
       expect(prisma.category.findUnique).toHaveBeenCalledExactlyOnceWith({
         where: {id: 2},
@@ -171,7 +177,7 @@ describe('MonitoringsService', () => {
       prisma.followUp.create.mockResolvedValue(created);
 
       await expect(
-        service.create(5, {regionId: 1, categoryId: 2}),
+        service.create(5, criteria({regionId: 1, categoryId: 2})),
       ).resolves.toEqual(created);
       expect(prisma.followUp.findFirst).toHaveBeenCalledExactlyOnceWith({
         where: {
@@ -195,7 +201,7 @@ describe('MonitoringsService', () => {
     });
 
     it('rejects creating a monitoring without regionId or categoryId', async () => {
-      await expect(service.create(5, {})).rejects.toThrow(
+      await expect(service.create(5, criteria({}))).rejects.toThrow(
         new BadRequestException(
           'Informe ao menos uma região ou categoria para monitorar.',
         ),
@@ -206,7 +212,7 @@ describe('MonitoringsService', () => {
     it('rejects when region does not exist', async () => {
       prisma.region.findUnique.mockResolvedValue(null);
 
-      await expect(service.create(5, {regionId: 99})).rejects.toThrow(
+      await expect(service.create(5, criteria({regionId: 99}))).rejects.toThrow(
         new NotFoundException('Região não encontrada.'),
       );
       expect(prisma.followUp.create).not.toHaveBeenCalled();
@@ -218,7 +224,7 @@ describe('MonitoringsService', () => {
         isActive: false,
       });
 
-      await expect(service.create(5, {regionId: 1})).rejects.toThrow(
+      await expect(service.create(5, criteria({regionId: 1}))).rejects.toThrow(
         new BadRequestException('A região selecionada não está ativa.'),
       );
       expect(prisma.followUp.create).not.toHaveBeenCalled();
@@ -227,9 +233,9 @@ describe('MonitoringsService', () => {
     it('rejects when category does not exist', async () => {
       prisma.category.findUnique.mockResolvedValue(null);
 
-      await expect(service.create(5, {categoryId: 99})).rejects.toThrow(
-        new NotFoundException('Categoria não encontrada.'),
-      );
+      await expect(
+        service.create(5, criteria({categoryId: 99})),
+      ).rejects.toThrow(new NotFoundException('Categoria não encontrada.'));
       expect(prisma.followUp.create).not.toHaveBeenCalled();
     });
 
@@ -239,7 +245,9 @@ describe('MonitoringsService', () => {
         isActive: false,
       });
 
-      await expect(service.create(5, {categoryId: 2})).rejects.toThrow(
+      await expect(
+        service.create(5, criteria({categoryId: 2})),
+      ).rejects.toThrow(
         new BadRequestException('A categoria selecionada não está ativa.'),
       );
       expect(prisma.followUp.create).not.toHaveBeenCalled();
@@ -251,7 +259,7 @@ describe('MonitoringsService', () => {
       prisma.followUp.findFirst.mockResolvedValue({id: 12});
 
       await expect(
-        service.create(5, {regionId: 1, categoryId: 2}),
+        service.create(5, criteria({regionId: 1, categoryId: 2})),
       ).rejects.toThrow(
         new ConflictException(
           'Monitoramento já configurado para estes critérios.',

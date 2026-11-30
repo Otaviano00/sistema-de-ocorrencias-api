@@ -337,6 +337,16 @@ contagens gerais, evolução mensal, distribuição por categoria e por região:
 Quando não houver ocorrências para os filtros, os totais serão zero e as listas
 serão vazias.
 
+## Exportar estatísticas em PDF — HU05.3
+
+`GET /occurrences/statistics/pdf` é público e aceita os mesmos filtros de
+`GET /occurrences/statistics`. A resposta HTTP 200 tem
+`Content-Type: application/pdf` e
+`Content-Disposition: attachment; filename="estatisticas.pdf"`. O documento
+lista os filtros aplicados, o resumo, a distribuição por categoria e por região
+ou, sem resultados, a mensagem "Nenhuma ocorrência encontrada para os filtros
+aplicados.". Filtros inválidos ou `from` posterior a `to` retornam HTTP 400.
+
 # Detalhe de ocorrência — HU02.2
 
 `GET /occurrences/:id` é público. O parâmetro `id` é um inteiro de `1` a
@@ -358,7 +368,16 @@ serão vazias.
 ```
 
 `category` e `region` são os nomes da categoria e da região. `status` pode ser
-`PENDING` ou `CONCLUDED`. `cover` é a URL da foto ou `null` quando não há foto.
+`PENDING` ou `CONCLUDED`. `cover` é o nome original da foto ou `null` quando
+não há foto; quando não for `null`, a imagem está em `GET /occurrences/:id/cover`.
+
+## Imagem da ocorrência
+
+`GET /occurrences/:id/cover` é público e retorna os bytes da foto enviada no
+cadastro (`image` multipart em `POST /occurrences`, salva no banco), com o
+`Content-Type` original (`image/jpeg`, `image/png` ou `image/webp`) e
+`Cache-Control: public, max-age=86400`. Retorna HTTP 400 para `id` inválido e
+HTTP 404 ("Imagem da ocorrência não encontrada") quando não há imagem salva.
 
 | Código HTTP | Situação |
 | --- | --- |
