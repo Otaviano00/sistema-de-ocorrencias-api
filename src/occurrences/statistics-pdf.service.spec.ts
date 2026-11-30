@@ -81,4 +81,28 @@ describe('buildStatisticsReport', () => {
       ],
     });
   });
+
+  it.each([
+    {
+      scenario: 'only a start date',
+      query: {from: '2026-11-01', regionId: 9, status: 'CONCLUDED' as const},
+      period: 'Período: a partir de 01/11/2026',
+    },
+    {
+      scenario: 'only an end date',
+      query: {to: '2026-11-30', regionId: 9, status: 'CONCLUDED' as const},
+      period: 'Período: até 30/11/2026',
+    },
+  ])(
+    'describes $scenario, an unknown region and the concluded status',
+    ({query, period}) => {
+      const report = buildStatisticsReport(statistics, query);
+
+      expect(report.sections[0].lines).toEqual([
+        period,
+        'Região: #9',
+        'Status: concluídas',
+      ]);
+    },
+  );
 });
