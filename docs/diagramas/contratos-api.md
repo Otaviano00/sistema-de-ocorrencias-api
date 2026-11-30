@@ -12,19 +12,25 @@ ordenadas por nome. O formato de cada item é:
 ## Criar e modificar categorias
 
 - `POST /categories` cria uma categoria ativa (`isActive: true`).
-- `PATCH /categories/:id` modifica somente o nome da categoria.
+- `PATCH /categories/:id` modifica o nome, o estado `isActive` ou ambos.
 - Ambas as operações exigem um token JWT com papel `ADMIN`.
 
-Request body:
+Corpo para edição do nome:
 
 ```json
 {"name": "Iluminação"}
 ```
 
-`name` é uma string obrigatória, não vazia após remoção de espaços nas extremas,
-com no máximo 100 caracteres. A criação e a alteração removem esses espaços
-antes de persistir. Um identificador inexistente em `PATCH` retorna HTTP 404.
-Campos adicionais são rejeitados pela validação global.
+Corpo para ativar ou desativar:
+
+```json
+{"isActive": false}
+```
+
+`name`, quando enviado, é obrigatório, não vazio após remoção de espaços nas
+extremas e possui no máximo 100 caracteres. `isActive` deve ser booleano. PATCH
+sem nenhum desses campos retorna HTTP 400. Um identificador inexistente retorna
+HTTP 404. Campos adicionais são rejeitados pela validação global.
 
 # Contrato de mapas — BASE-MAPA
 

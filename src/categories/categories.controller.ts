@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import {Auth} from '../auth/auth.decorator.js';
 import {CategoriesService} from './categories.service.js';
-import {CategoryNameDto} from './dto/category-name.dto.js';
+import {CategoryNameDto, UpdateCategoryDto} from './dto/category-name.dto.js';
 
 @ApiTags('categorias')
 @Controller('categories')
@@ -43,7 +43,10 @@ export class CategoriesController {
   @Auth('ADMIN')
   @ApiBearerAuth()
   @ApiOperation({summary: 'Atualizar categoria'})
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: CategoryNameDto) {
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateCategoryDto,
+  ) {
     return this.categoriesService.update(id, dto);
   }
 }
