@@ -97,4 +97,17 @@ describe('Statistics PDF HTTP', () => {
       '%PDF-',
     );
   });
+
+  it.each([
+    {scenario: 'an unknown status', query: {status: 'FOO'}},
+    {scenario: 'a non-positive region', query: {regionId: 0}},
+  ])('rejects $scenario with 400', async ({query}) => {
+    const response = await request(app.getHttpServer())
+      .get('/occurrences/statistics/pdf')
+      .query(query)
+      .expect(400);
+
+    expect(response.body.statusCode).toBe(400);
+    expect(prisma.occurrence.findMany).not.toHaveBeenCalled();
+  });
 });
