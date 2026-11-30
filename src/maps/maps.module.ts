@@ -6,6 +6,16 @@ import {MapasService} from './maps.service.js';
 import {NominatimClientConfig} from './nominatim/nominatim-client.config.js';
 import {NominatimProvider} from './nominatim/nominatim.provider.js';
 
+/**
+ * Module responsible for geographic lookup and reverse geocoding integration.
+ *
+ * Registers the `'nominatim'` HTTP client, binds {@link MapProvider} to
+ * {@link NominatimProvider}, and exports {@link MapasService}.
+ *
+ * **Structural invariant:**
+ * - {@link MapasService} always resolves a valid {@link MapProvider}
+ *   implementation backed by the configured Nominatim HTTP client.
+ */
 @Module({
   imports: [
     HttpClientModule.registerAsync({
