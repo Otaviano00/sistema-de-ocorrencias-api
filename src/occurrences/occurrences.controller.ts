@@ -4,12 +4,14 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   Param,
   ParseIntPipe,
   Patch,
   Post,
   Query,
   Req,
+  StreamableFile,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
@@ -103,6 +105,33 @@ export class OccurrencesController {
         'ID da ocorrência fora do intervalo válido',
       );
     return this.occurrencesService.findById(id);
+  }
+
+  /**
+   * Serves the stored image of an occurrence (`GET /occurrences/:id/cover`).
+   *
+   * @param id Numeric occurrence identifier within `[1, 2_147_483_647]`.
+   * @returns The raw image bytes with the stored MIME type.
+   * @throws {BadRequestException} When `id` is outside `[1, MAX_OCCURRENCE_ID]`.
+   * @throws {NotFoundException} When the occurrence has no stored image.
+   *
+   * **Input assertion (precondition):**
+   * - Public HTTP request; `id` is an integer parsed by `ParseIntPipe`.
+   *
+   * **Output assertion (postcondition):**
+   * - Responds with the bytes from `occurrencesService.findCover(id)`,
+   *   `Content-Type` equal to the stored MIME type and a public cache header.
+   */
+  @Get(':id/cover')
+  @Header('Cache-Control', 'public, max-age=86400')
+  @ApiOperation({summary: 'Consultar imagem da ocorrência'})
+  async findCover(@Param('id', ParseIntPipe) id: number) {
+    if (id < 1 || id > MAX_OCCURRENCE_ID)
+      throw new BadRequestException(
+        'ID da ocorrência fora do intervalo válido',
+      );
+    const image = await this.occurrencesService.findCover(id);
+    return new StreamableFile(Buffer.from(image.data), {type: image.mimeType});
   }
 
   /**

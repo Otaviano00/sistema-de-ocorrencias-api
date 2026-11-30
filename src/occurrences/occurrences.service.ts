@@ -235,6 +235,30 @@ export class OccurrencesService {
   }
 
   /**
+   * Retrieves the stored image bytes of an occurrence.
+   *
+   * @param id Numeric identifier of the occurrence.
+   * @returns Promise resolving to the image bytes and MIME type.
+   * @throws {NotFoundException} When the occurrence has no stored image.
+   *
+   * **Input assertion (precondition):**
+   * - `id` is a positive integer.
+   *
+   * **Output assertion (postcondition):**
+   * - Returns `{data, mimeType}` from `occurrence_images` or throws
+   *   `NotFoundException`; no table is changed.
+   */
+  async findCover(id: number) {
+    const image = await this.prisma.occurrenceImage.findUnique({
+      where: {occurrenceId: id},
+      select: {data: true, mimeType: true},
+    });
+    if (!image)
+      throw new NotFoundException('Imagem da ocorrência não encontrada');
+    return image;
+  }
+
+  /**
    * Marks a pending occurrence as validated by a moderator.
    *
    * @param id Numeric identifier of the occurrence.
