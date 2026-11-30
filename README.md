@@ -64,6 +64,7 @@ Rode na pasta deste repositório (o Makefile do front-end aceita os mesmos coman
 | `make down`  | Para e remove os containers. **Os dados do banco são mantidos.** |
 | `make reset` | Apaga containers **e o banco**, e recria tudo do zero (migrations + seed). |
 | `make seed`  | Roda a seed manualmente. Não duplica dados: se o banco já tem dados, ela é ignorada. Use `make seed FORCE=1` para apagar e recriar os dados de exemplo. |
+| `make seed-production` | Insere/atualiza somente categorias e regiões preestabelecidas, sem apagar dados. |
 | `make help`  | Lista todos os comandos disponíveis. |
 
 Depois do `make up`:
@@ -74,6 +75,16 @@ Depois do `make up`:
 | API        | <http://localhost:3000> |
 | Swagger UI | <http://localhost:3000/swagger> |
 | PostgreSQL | `localhost:5432` (usuário `postgres`, senha `postgres`, banco `ocorrencias`) |
+
+Para produção, a seed separada não cria usuários, ocorrências nem acompanhamentos:
+
+```bash
+make seed-production-prd DATABASE_URL="..."
+```
+
+Forneça a URL somente no ambiente; não grave credenciais na documentação, scripts
+ou histórico do Git. Categorias e regiões são inseridas ou atualizadas de forma
+idempotente, e nenhum dado existente é removido.
 
 A documentação estática do código é gerada com Compodoc:
 
