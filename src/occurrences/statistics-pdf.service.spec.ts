@@ -125,3 +125,20 @@ describe('buildStatisticsReport', () => {
     ]);
   });
 });
+
+describe('StatisticsPdfService', () => {
+  it('renders the statistics of the given filters as a PDF document', async () => {
+    const occurrences = {getStatistics: vi.fn().mockResolvedValue(statistics)};
+    const service = new StatisticsPdfService(
+      occurrences as unknown as OccurrencesService,
+    );
+    const query = {from: '2026-11-01', to: '2026-11-30'};
+
+    const pdf = await service.renderStatisticsPdf(query);
+
+    expect(occurrences.getStatistics).toHaveBeenCalledExactlyOnceWith(query);
+    expect(Buffer.isBuffer(pdf)).toBe(true);
+    expect(pdf.subarray(0, 5).toString('latin1')).toBe('%PDF-');
+    expect(pdf.toString('latin1').trimEnd().endsWith('%%EOF')).toBe(true);
+  });
+});
