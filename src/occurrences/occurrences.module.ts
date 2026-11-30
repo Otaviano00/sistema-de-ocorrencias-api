@@ -5,6 +5,17 @@ import {PrismaModule} from '../prisma/prisma.module.js';
 import {OccurrencesController} from './occurrences.controller.js';
 import {OccurrencesService} from './occurrences.service.js';
 
+/**
+ * Module responsible for occurrence lifecycle management (listing, lookup,
+ * creation, moderation validation, and conclusion).
+ *
+ * Integrates `PrismaModule`, {@link OccurrenceRegistrationModule}, and
+ * {@link MonitoringsModule}.
+ *
+ * **Structural invariant:**
+ * - Every occurrence managed by this module transitions only along valid
+ *   lifecycle states (`PENDING` -> validated -> `CONCLUDED`).
+ */
 @Module({
   imports: [PrismaModule, OccurrenceRegistrationModule, MonitoringsModule],
   controllers: [OccurrencesController],

@@ -12,6 +12,15 @@ import {OccurrencesModule} from './occurrences/occurrences.module.js';
 import {PrismaModule} from './prisma/prisma.module.js';
 import {RegionsModule} from './regions/regions.module.js';
 
+/**
+ * Root application module assembling global configuration, HTTP client
+ * defaults, database persistence, and all domain feature modules.
+ *
+ * **Structural invariant:**
+ * - `ConfigModule` is registered globally and all domain modules
+ *   (`AuthModule`, `CategoriesModule`, `RegionsModule`, `MonitoringsModule`,
+ *   `OccurrencesModule`, `OccurrenceRegistrationModule`) share `PrismaModule`.
+ */
 @Module({
   imports: [
     PrismaModule,

@@ -29,11 +29,43 @@ type UploadedImage = {
   buffer: Buffer;
 };
 
+/**
+ * REST controller for occurrence endpoints (`/occurrences`).
+ *
+ * **Structural invariant:**
+ * - `this.occurrencesService` references a valid {@link OccurrencesService}
+ *   instance injected by NestJS.
+ * - Moderation endpoints (`validate`, `conclude`) require the `MODERATOR`
+ *   role, and creation (`POST /occurrences`) requires JWT authentication.
+ */
 @ApiTags('ocorrências')
 @Controller('occurrences')
 export class OccurrencesController {
+  /**
+   * Initializes the occurrences controller.
+   *
+   * @param occurrencesService Occurrences service injected by NestJS.
+   *
+   * **Input assertion (precondition):**
+   * - `occurrencesService != null`.
+   *
+   * **Output assertion (postcondition):**
+   * - `this.occurrencesService === occurrencesService`.
+   */
   constructor(private readonly occurrencesService: OccurrencesService) {}
 
+  /**
+   * Lists summary coordinates and statuses of all occurrences
+   * (`GET /occurrences`).
+   *
+   * @returns List of occurrence summaries.
+   *
+   * **Input assertion (precondition):**
+   * - Public HTTP `GET /occurrences` request.
+   *
+   * **Output assertion (postcondition):**
+   * - Returns `occurrencesService.findAll()` with no side effects.
+   */
   @Get()
   @ApiOperation({summary: 'Listar ocorrências'})
   findAll() {
@@ -46,6 +78,23 @@ export class OccurrencesController {
     return this.occurrencesService.getStatistics(query);
   }
 
+  /**
+   * Retrieves full details of an occurrence by ID (`GET /occurrences/:id`).
+   *
+   * @param id Numeric occurrence identifier within `[1, 2_147_483_647]`.
+   * @returns Occurrence detail object.
+   * @throws {BadRequestException} When `id` is outside `[1, MAX_OCCURRENCE_ID]`.
+   * @throws {NotFoundException} When no occurrence exists with `id`.
+   *
+   * **Input assertion (precondition):**
+   * - `id` is an integer parsed by `ParseIntPipe` satisfying
+   *   `1 <= id <= 2_147_483_647`.
+   *
+   * **Output assertion (postcondition):**
+   * - If `id` is out of range, throws `BadRequestException` (HTTP 400).
+   * - Otherwise returns `occurrencesService.findById(id)` or propagates
+   *   `NotFoundException` (HTTP 404).
+   */
   @Get(':id')
   @ApiOperation({summary: 'Consultar ocorrência'})
   findById(@Param('id', ParseIntPipe) id: number) {
@@ -56,6 +105,21 @@ export class OccurrencesController {
     return this.occurrencesService.findById(id);
   }
 
+  /**
+   * Marks an occurrence as validated (`PATCH /occurrences/:id/validate`).
+   *
+   * @param id Numeric occurrence identifier.
+   * @param body Empty validation payload {@link ValidateOccurrenceDto}.
+   * @returns Validated occurrence record.
+   *
+   * **Input assertion (precondition):**
+   * - Authenticated user with the `MODERATOR` role (`@Auth('MODERATOR')`).
+   * - `id` is a valid integer parsed by `ParseIntPipe`.
+   *
+   * **Output assertion (postcondition):**
+   * - Delegates to `occurrencesService.validate(id)` and returns the
+   *   validated occurrence.
+   */
   @Patch(':id/validate')
   @ApiBearerAuth()
   @ApiOperation({summary: 'Validar ocorrência'})
@@ -69,6 +133,21 @@ export class OccurrencesController {
     return this.occurrencesService.validate(id);
   }
 
+  /**
+   * Marks a validated occurrence as concluded (`PATCH /occurrences/:id/conclude`).
+   *
+   * @param id Numeric occurrence identifier.
+   * @param body Empty validation payload {@link ValidateOccurrenceDto}.
+   * @returns Concluded occurrence record.
+   *
+   * **Input assertion (precondition):**
+   * - Authenticated user with the `MODERATOR` role (`@Auth('MODERATOR')`).
+   * - `id` is a valid integer parsed by `ParseIntPipe`.
+   *
+   * **Output assertion (postcondition):**
+   * - Delegates to `occurrencesService.conclude(id)` and returns the
+   *   concluded occurrence.
+   */
   @Patch(':id/conclude')
   @ApiBearerAuth()
   @ApiOperation({summary: 'Concluir ocorrência'})
@@ -81,6 +160,24 @@ export class OccurrencesController {
     return this.occurrencesService.conclude(id);
   }
 
+  /**
+   * Registers a new occurrence with optional image upload (`POST /occurrences`).
+   *
+   * @param dto Occurrence creation payload {@link CreateOccurrenceDto}.
+   * @param image Optional uploaded image (`jpeg`, `png`, or `webp`, up to 5 MB).
+   * @param request Authenticated HTTP request containing `user.id`.
+   * @returns Newly created occurrence record.
+   *
+   * **Input assertion (precondition):**
+   * - Authenticated user (`request.user.id > 0`).
+   * - `dto` is a valid {@link CreateOccurrenceDto}.
+   * - If `image` is present, its MIME type is in
+   *   `['image/jpeg', 'image/png', 'image/webp']` and `size <= 5 * 1024 * 1024`.
+   *
+   * **Output assertion (postcondition):**
+   * - Attaches `image` metadata to `dto.image` when present and delegates
+   *   persistence to `occurrencesService.create(dto, request.user.id)`.
+   */
   @Post()
   @ApiOperation({summary: 'Cadastrar ocorrência'})
   @ApiBearerAuth()
