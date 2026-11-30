@@ -83,8 +83,11 @@ make seed-production-prd DATABASE_URL="..."
 ```
 
 Forneça a URL somente no ambiente; não grave credenciais na documentação, scripts
-ou histórico do Git. Categorias e regiões são inseridas ou atualizadas de forma
-idempotente, e nenhum dado existente é removido.
+ou histórico do Git. A seed também cria/atualiza administrador e moderador usando
+`PRODUCTION_ADMIN_EMAIL`, `PRODUCTION_ADMIN_PASSWORD`,
+`PRODUCTION_MODERATOR_EMAIL` e `PRODUCTION_MODERATOR_PASSWORD`. As senhas são
+armazenadas somente como hash bcrypt. Categorias, regiões e usuários são inseridos
+ou atualizados de forma idempotente, e nenhum dado existente é removido.
 
 A documentação estática do código é gerada com Compodoc:
 
