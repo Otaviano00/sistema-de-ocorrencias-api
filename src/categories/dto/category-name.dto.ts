@@ -3,20 +3,20 @@ import {Transform} from 'class-transformer';
 import {IsNotEmpty, IsString, MaxLength} from 'class-validator';
 
 /**
- * DTO de entrada para criação e atualização do nome de uma categoria.
+ * Input DTO for creating and updating a category name.
  *
- * **Assertiva estrutural (invariante):**
- * - Após a transformação e validação pelo `ValidationPipe`, `name` é uma
- *   `string` sem espaços nas extremidades (`name === name.trim()`), não vazia
- *   (`name.length >= 1`) e com no máximo 100 caracteres (`name.length <= 100`).
+ * **Structural invariant:**
+ * - After transformation and validation by `ValidationPipe`, `name` is a
+ *   trimmed `string` (`name === name.trim()`), non-empty (`name.length >= 1`),
+ *   and at most 100 characters long (`name.length <= 100`).
  */
 export class CategoryNameDto {
   /**
-   * Nome legível da categoria de ocorrência.
+   * Human-readable name of the occurrence category.
    *
-   * **Assertiva de entrada:**
-   * - Deve ser uma `string` não vazia após remoção de espaços nas bordas,
-   *   com comprimento entre 1 e 100 caracteres.
+   * **Input assertion (precondition):**
+   * - Must be a non-empty `string` after trimming leading/trailing whitespace,
+   *   with length between 1 and 100 characters.
    */
   @ApiProperty({example: 'Iluminação pública', maxLength: 100})
   @Transform(({value}: {value: unknown}) =>

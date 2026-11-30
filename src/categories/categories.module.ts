@@ -4,16 +4,16 @@ import {CategoriesController} from './categories.controller.js';
 import {CategoriesService} from './categories.service.js';
 
 /**
- * Módulo responsável pelo gerenciamento de categorias de ocorrências.
+ * Module responsible for managing occurrence categories.
  *
- * Encapsula o controlador HTTP, o serviço de regras de negócio e o DTO de
- * validação, exportando {@link CategoriesService} para uso em outros módulos
- * (como o registro e a filtragem de ocorrências).
+ * Encapsulates the HTTP controller, business logic service, and validation DTO,
+ * exporting {@link CategoriesService} for use in other modules (such as
+ * occurrence registration and filtering).
  *
- * **Assertiva estrutural (invariante):**
- * - O módulo depende de `PrismaModule` para persistência e garante que todas
- *   as operações sobre categorias mantenham `id > 0`, `name` normalizado e
- *   `isActive` booleano no banco de dados.
+ * **Structural invariant:**
+ * - Depends on `PrismaModule` for persistence and guarantees that all category
+ *   operations preserve `id > 0`, a normalized `name`, and a boolean `isActive`
+ *   in the database.
  */
 @Module({
   imports: [PrismaModule],

@@ -3,62 +3,62 @@ import {PrismaService} from '../prisma/prisma.service.js';
 import {CategoryNameDto} from './dto/category-name.dto.js';
 
 /**
- * Serviço responsável pelas operações de consulta, criação e atualização de
- * categorias de ocorrências no banco de dados.
+ * Service responsible for querying, creating, and updating occurrence
+ * categories in the database.
  *
- * **Assertiva estrutural (invariante):**
- * - `this.prisma` referencia uma instância válida de {@link PrismaService}
- *   conectada à tabela `categories`.
- * - Todo registro persistido em `categories` possui `id` inteiro positivo,
- *   `name` não vazio sem espaços nas extremidades (`name === name.trim()`) e
- *   `isActive` booleano.
+ * **Structural invariant:**
+ * - `this.prisma` references a valid {@link PrismaService} instance connected
+ *   to the `categories` table.
+ * - Every persisted record in `categories` has a positive integer `id`, a
+ *   non-empty trimmed `name` (`name === name.trim()`), and a boolean
+ *   `isActive` flag.
  */
 @Injectable()
 export class CategoriesService {
   /**
-   * Inicializa o serviço com o cliente de persistência.
+   * Initializes the service with the persistence client.
    *
-   * @param prisma Instância de {@link PrismaService} injetada pelo NestJS.
+   * @param prisma {@link PrismaService} instance injected by NestJS.
    *
-   * **Assertiva de entrada:**
-   * - `prisma` != `null` e `prisma.category` está disponível.
+   * **Input assertion (precondition):**
+   * - `prisma != null` and `prisma.category` is available.
    *
-   * **Assertiva de saída:**
-   * - `this.prisma === prisma` e o serviço está pronto para uso.
+   * **Output assertion (postcondition):**
+   * - `this.prisma === prisma` and the service is ready for use.
    */
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Lista todas as categorias cadastradas, ativas ou inativas.
+   * Lists all registered categories, whether active or inactive.
    *
-   * @returns Promessa resolvida com a lista completa de categorias ordenadas
-   * alfabeticamente por `name` em ordem crescente.
+   * @returns Promise resolving to the complete list of categories ordered
+   * alphabetically by `name` in ascending order.
    *
-   * **Assertiva de entrada:**
-   * - Nenhuma pré-condição específica além das invariantes do serviço.
+   * **Input assertion (precondition):**
+   * - No specific precondition beyond the service structural invariants.
    *
-   * **Assertiva de saída:**
-   * - Retorna um array contendo todos os registros de `categories`, ordenados
-   *   de forma crescente segundo o campo `name` (`r[i].name <= r[i+1].name`).
-   * - O estado da tabela `categories` não é alterado.
+   * **Output assertion (postcondition):**
+   * - Returns an array containing all records from `categories`, sorted in
+   *   ascending order by `name` (`r[i].name <= r[i+1].name`).
+   * - The state of the `categories` table is unchanged.
    */
   findAll() {
     return this.prisma.category.findMany({orderBy: {name: 'asc'}});
   }
 
   /**
-   * Lista apenas as categorias ativas disponíveis para registro de ocorrências.
+   * Lists only active categories available for occurrence registration.
    *
-   * @returns Promessa resolvida com as categorias cujo campo `isActive` é
-   * `true`, ordenadas alfabeticamente por `name`.
+   * @returns Promise resolving to categories whose `isActive` field is `true`,
+   * ordered alphabetically by `name`.
    *
-   * **Assertiva de entrada:**
-   * - Nenhuma pré-condição específica além das invariantes do serviço.
+   * **Input assertion (precondition):**
+   * - No specific precondition beyond the service structural invariants.
    *
-   * **Assertiva de saída:**
-   * - Para todo elemento `c` do array retornado, `c.isActive === true`.
-   * - Os elementos estão ordenados de forma crescente segundo `name`.
-   * - O estado da tabela `categories` não é alterado.
+   * **Output assertion (postcondition):**
+   * - For every element `c` in the returned array, `c.isActive === true`.
+   * - Elements are sorted in ascending order by `name`.
+   * - The state of the `categories` table is unchanged.
    */
   findAllActive() {
     return this.prisma.category.findMany({
@@ -68,39 +68,39 @@ export class CategoriesService {
   }
 
   /**
-   * Busca uma categoria pelo seu identificador único.
+   * Finds a category by its unique identifier.
    *
-   * @param id Identificador numérico da categoria.
-   * @returns Promessa resolvida com a categoria encontrada ou `null` caso não
-   * exista registro com o `id` informado.
+   * @param id Numeric identifier of the category.
+   * @returns Promise resolving to the matching category, or `null` if no
+   * record exists with the given `id`.
    *
-   * **Assertiva de entrada:**
-   * - `id` é um número inteiro positivo (`Number.isInteger(id) && id > 0`).
+   * **Input assertion (precondition):**
+   * - `id` is a positive integer (`Number.isInteger(id) && id > 0`).
    *
-   * **Assertiva de saída:**
-   * - Se existir registro em `categories` com `c.id === id`, retorna esse
-   *   registro; caso contrário, retorna `null`.
-   * - O estado da tabela `categories` não é alterado.
+   * **Output assertion (postcondition):**
+   * - If a record with `c.id === id` exists in `categories`, returns that
+   *   record; otherwise returns `null`.
+   * - The state of the `categories` table is unchanged.
    */
   findActiveById(id: number) {
     return this.prisma.category.findUnique({where: {id}});
   }
 
   /**
-   * Cria uma nova categoria ativa com o nome normalizado.
+   * Creates a new active category with a normalized name.
    *
-   * @param dto Objeto contendo o nome da categoria a ser criada.
-   * @returns Promessa resolvida com o registro da categoria recém-criada.
+   * @param dto Object containing the name of the category to create.
+   * @returns Promise resolving to the newly created category record.
    *
-   * **Assertiva de entrada:**
-   * - `dto` != `null` e `dto.name` é uma `string` tal que
+   * **Input assertion (precondition):**
+   * - `dto != null` and `dto.name` is a `string` such that
    *   `1 <= dto.name.trim().length <= 100`.
    *
-   * **Assertiva de saída:**
-   * - Um novo registro `c` é persistido em `categories` com
-   *   `c.name === dto.name.trim()`, `c.isActive === true` e `c.id > 0`.
-   * - O número total de registros em `categories` aumenta em 1.
-   * - Retorna o registro criado `c`.
+   * **Output assertion (postcondition):**
+   * - A new record `c` is persisted in `categories` with
+   *   `c.name === dto.name.trim()`, `c.isActive === true`, and `c.id > 0`.
+   * - The total number of records in `categories` increases by 1.
+   * - Returns the created record `c`.
    */
   create(dto: CategoryNameDto) {
     return this.prisma.category.create({
@@ -109,28 +109,28 @@ export class CategoriesService {
   }
 
   /**
-   * Atualiza o nome de uma categoria existente, preservando seu estado
-   * `isActive`.
+   * Updates the name of an existing category while preserving its `isActive`
+   * state.
    *
-   * @param id Identificador numérico da categoria a ser atualizada.
-   * @param dto Objeto contendo o novo nome da categoria.
-   * @returns Promessa resolvida com o registro atualizado da categoria.
-   * @throws {NotFoundException} Quando não existe categoria com o `id`
-   * informado (código Prisma `P2025`).
+   * @param id Numeric identifier of the category to update.
+   * @param dto Object containing the new category name.
+   * @returns Promise resolving to the updated category record.
+   * @throws {NotFoundException} When no category exists with the given `id`
+   * (Prisma error code `P2025`).
    *
-   * **Assertiva de entrada:**
-   * - `id` é um número inteiro positivo (`Number.isInteger(id) && id > 0`).
-   * - `dto` != `null` e `dto.name` é uma `string` tal que
+   * **Input assertion (precondition):**
+   * - `id` is a positive integer (`Number.isInteger(id) && id > 0`).
+   * - `dto != null` and `dto.name` is a `string` such that
    *   `1 <= dto.name.trim().length <= 100`.
    *
-   * **Assertiva de saída:**
-   * - Se existir registro `c` em `categories` com `c.id === id`:
-   *   `c.name` passa a ser `dto.name.trim()`, `c.isActive` permanece inalterado
-   *   e retorna o registro atualizado.
-   * - Se não existir registro com `id` (`P2025`): lança `NotFoundException` e
-   *   a tabela `categories` não é alterada.
-   * - Se ocorrer qualquer outro erro de persistência: propaga o erro original
-   *   sem concluir a atualização.
+   * **Output assertion (postcondition):**
+   * - If a record `c` with `c.id === id` exists in `categories`:
+   *   `c.name` is updated to `dto.name.trim()`, `c.isActive` remains unchanged,
+   *   and the updated record is returned.
+   * - If no record exists with `id` (`P2025`): throws `NotFoundException` and
+   *   the `categories` table is unchanged.
+   * - On any other persistence failure: rethrows the original error without
+   *   completing the update.
    */
   async update(id: number, dto: CategoryNameDto) {
     try {

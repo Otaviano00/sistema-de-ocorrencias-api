@@ -13,41 +13,41 @@ import {CategoriesService} from './categories.service.js';
 import {CategoryNameDto} from './dto/category-name.dto.js';
 
 /**
- * Controlador REST responsável pelos endpoints de categorias (`/categories`).
+ * REST controller for category endpoints (`/categories`).
  *
- * **Assertiva estrutural (invariante):**
- * - `this.categoriesService` referencia uma instância válida de
- *   {@link CategoriesService} injetada pelo container do NestJS.
- * - Endpoints administrativos (`POST /categories` e `PATCH /categories/:id`)
- *   exigem autenticação JWT e papel `ADMIN`.
+ * **Structural invariant:**
+ * - `this.categoriesService` references a valid {@link CategoriesService}
+ *   instance injected by the NestJS container.
+ * - Administrative endpoints (`POST /categories` and `PATCH /categories/:id`)
+ *   require JWT authentication and the `ADMIN` role.
  */
 @ApiTags('categorias')
 @Controller('categories')
 export class CategoriesController {
   /**
-   * Inicializa o controlador de categorias.
+   * Initializes the categories controller.
    *
-   * @param categoriesService Serviço de categorias injetado pelo NestJS.
+   * @param categoriesService Categories service injected by NestJS.
    *
-   * **Assertiva de entrada:**
-   * - `categoriesService` != `null`.
+   * **Input assertion (precondition):**
+   * - `categoriesService != null`.
    *
-   * **Assertiva de saída:**
+   * **Output assertion (postcondition):**
    * - `this.categoriesService === categoriesService`.
    */
   constructor(private readonly categoriesService: CategoriesService) {}
 
   /**
-   * Lista todas as categorias cadastradas (endpoint público `GET /categories`).
+   * Lists all registered categories (public endpoint `GET /categories`).
    *
-   * @returns Lista completa de categorias ordenadas por nome.
+   * @returns Complete list of categories ordered by name.
    *
-   * **Assertiva de entrada:**
-   * - Requisição HTTP `GET /categories` (não requer autenticação).
+   * **Input assertion (precondition):**
+   * - HTTP `GET /categories` request (no authentication required).
    *
-   * **Assertiva de saída:**
-   * - Retorna exatamente o resultado de `categoriesService.findAll()`, sem
-   *   efeitos colaterais.
+   * **Output assertion (postcondition):**
+   * - Returns the exact result of `categoriesService.findAll()`, with no side
+   *   effects.
    */
   @Get()
   @ApiOperation({summary: 'Listar categorias'})
@@ -56,17 +56,17 @@ export class CategoriesController {
   }
 
   /**
-   * Lista apenas as categorias ativas (`GET /categories/active`).
+   * Lists only active categories (`GET /categories/active`).
    *
-   * @returns Lista de categorias ativas ordenadas por nome.
+   * @returns List of active categories ordered by name.
    *
-   * **Assertiva de entrada:**
-   * - Requisição HTTP `GET /categories/active` com usuário autenticado via
-   *   token JWT válido (`@Auth()`).
+   * **Input assertion (precondition):**
+   * - HTTP `GET /categories/active` request from a user authenticated with a
+   *   valid JWT token (`@Auth()`).
    *
-   * **Assertiva de saída:**
-   * - Retorna o resultado de `categoriesService.findAllActive()`, contendo
-   *   apenas categorias com `isActive === true`.
+   * **Output assertion (postcondition):**
+   * - Returns the result of `categoriesService.findAllActive()`, containing
+   *   only categories with `isActive === true`.
    */
   @Get('active')
   @Auth()
@@ -77,18 +77,18 @@ export class CategoriesController {
   }
 
   /**
-   * Cria uma nova categoria ativa (`POST /categories`).
+   * Creates a new active category (`POST /categories`).
    *
-   * @param dto Corpo da requisição validado conforme {@link CategoryNameDto}.
-   * @returns Categoria criada e persistida no banco de dados.
+   * @param dto Request body validated against {@link CategoryNameDto}.
+   * @returns Newly created and persisted category.
    *
-   * **Assertiva de entrada:**
-   * - Usuário autenticado com papel `ADMIN` (`@Auth('ADMIN')`).
-   * - `dto` validado como {@link CategoryNameDto} válido.
+   * **Input assertion (precondition):**
+   * - Authenticated user with the `ADMIN` role (`@Auth('ADMIN')`).
+   * - `dto` validated as a valid {@link CategoryNameDto}.
    *
-   * **Assertiva de saída:**
-   * - Delega a criação a `categoriesService.create(dto)` e retorna a nova
-   *   categoria ativa com `name === dto.name.trim()`.
+   * **Output assertion (postcondition):**
+   * - Delegates creation to `categoriesService.create(dto)` and returns the
+   *   new active category with `name === dto.name.trim()`.
    */
   @Post()
   @Auth('ADMIN')
@@ -99,21 +99,21 @@ export class CategoriesController {
   }
 
   /**
-   * Atualiza o nome de uma categoria existente (`PATCH /categories/:id`).
+   * Updates the name of an existing category (`PATCH /categories/:id`).
    *
-   * @param id Identificador numérico da categoria extraído da rota.
-   * @param dto Corpo da requisição validado conforme {@link CategoryNameDto}.
-   * @returns Categoria atualizada.
-   * @throws {NotFoundException} Quando a categoria com `id` não existe.
+   * @param id Numeric category identifier extracted from the route.
+   * @param dto Request body validated against {@link CategoryNameDto}.
+   * @returns Updated category record.
+   * @throws {NotFoundException} When no category exists with the given `id`.
    *
-   * **Assertiva de entrada:**
-   * - Usuário autenticado com papel `ADMIN` (`@Auth('ADMIN')`).
-   * - `id` é um inteiro válido convertido por `ParseIntPipe`.
-   * - `dto` validado como {@link CategoryNameDto} válido.
+   * **Input assertion (precondition):**
+   * - Authenticated user with the `ADMIN` role (`@Auth('ADMIN')`).
+   * - `id` is a valid integer parsed by `ParseIntPipe`.
+   * - `dto` validated as a valid {@link CategoryNameDto}.
    *
-   * **Assertiva de saída:**
-   * - Se a categoria existir, retorna o registro atualizado por
-   *   `categoriesService.update(id, dto)`; caso contrário, propaga
+   * **Output assertion (postcondition):**
+   * - If the category exists, returns the record updated by
+   *   `categoriesService.update(id, dto)`; otherwise propagates
    *   `NotFoundException` (HTTP 404).
    */
   @Patch(':id')
