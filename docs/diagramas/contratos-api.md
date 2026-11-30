@@ -12,19 +12,25 @@ ordenadas por nome. O formato de cada item é:
 ## Criar e modificar categorias
 
 - `POST /categories` cria uma categoria ativa (`isActive: true`).
-- `PATCH /categories/:id` modifica somente o nome da categoria.
+- `PATCH /categories/:id` modifica o nome, o estado `isActive` ou ambos.
 - Ambas as operações exigem um token JWT com papel `ADMIN`.
 
-Request body:
+Corpo para edição do nome:
 
 ```json
 {"name": "Iluminação"}
 ```
 
-`name` é uma string obrigatória, não vazia após remoção de espaços nas extremas,
-com no máximo 100 caracteres. A criação e a alteração removem esses espaços
-antes de persistir. Um identificador inexistente em `PATCH` retorna HTTP 404.
-Campos adicionais são rejeitados pela validação global.
+Corpo para ativar ou desativar:
+
+```json
+{"isActive": false}
+```
+
+`name`, quando enviado, é obrigatório, não vazio após remoção de espaços nas
+extremas e possui no máximo 100 caracteres. `isActive` deve ser booleano. PATCH
+sem nenhum desses campos retorna HTTP 400. Um identificador inexistente retorna
+HTTP 404. Campos adicionais são rejeitados pela validação global.
 
 # Contrato de mapas — BASE-MAPA
 
@@ -291,6 +297,45 @@ Cada item traz apenas `id`, `latitude`, `longitude` e `status`:
 `status` pode ser `PENDING` ou `CONCLUDED`. A lista inclui ocorrências de
 categorias e regiões inativas. Quando não há registros, a API retorna `[]`.
 Para abrir um marcador, use seu `id` na consulta de detalhe.
+
+# Estatísticas de ocorrências
+
+`GET /occurrences/statistics` é público e calcula os dados a partir das
+ocorrências persistidas. Os filtros são opcionais:
+
+- `from` e `to`: datas no formato `YYYY-MM-DD`; ambas inclusivas.
+- `regionId`: inteiro positivo da região.
+- `status`: `PENDING` ou `CONCLUDED`.
+
+Quando `from` for posterior a `to`, a API retorna HTTP 400. A resposta contém
+contagens gerais, evolução mensal, distribuição por categoria e por região:
+
+```json
+{
+  "summary": {
+    "total": 12,
+    "pending": 8,
+    "concluded": 4,
+    "completionRate": 33.33333333333333
+  },
+  "evolution": [
+    {"period": "2026-11", "total": 12, "pending": 8, "concluded": 4}
+  ],
+  "categories": [{"id": 2, "name": "Buraco na Via", "total": 7}],
+  "regions": [
+    {
+      "id": 1,
+      "name": "Plano Piloto",
+      "total": 12,
+      "pending": 8,
+      "concluded": 4
+    }
+  ]
+}
+```
+
+Quando não houver ocorrências para os filtros, os totais serão zero e as listas
+serão vazias.
 
 # Detalhe de ocorrência — HU02.2
 

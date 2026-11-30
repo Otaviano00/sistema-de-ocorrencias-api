@@ -92,6 +92,26 @@ describe('CategoriesService', () => {
     });
   });
 
+  it('updates category availability', async () => {
+    const category = {id: 1, name: 'Buraco', isActive: false};
+    prisma.category.update.mockResolvedValue(category);
+
+    await expect(service.update(1, {isActive: false})).resolves.toEqual(
+      category,
+    );
+    expect(prisma.category.update).toHaveBeenCalledExactlyOnceWith({
+      where: {id: 1},
+      data: {isActive: false},
+    });
+  });
+
+  it('rejects an update without fields', async () => {
+    await expect(service.update(1, {})).rejects.toThrow(
+      'Informe o nome ou o estado da categoria.',
+    );
+    expect(prisma.category.update).not.toHaveBeenCalled();
+  });
+
   it('rejects updating an unknown category', async () => {
     prisma.category.update.mockRejectedValue({code: 'P2025'});
 

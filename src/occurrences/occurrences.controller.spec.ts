@@ -6,7 +6,12 @@ import {OccurrencesController} from './occurrences.controller.js';
 import {OccurrencesService} from './occurrences.service.js';
 
 describe('OccurrencesController', () => {
-  const service = {validate: vi.fn(), conclude: vi.fn(), create: vi.fn()};
+  const service = {
+    validate: vi.fn(),
+    conclude: vi.fn(),
+    create: vi.fn(),
+    getStatistics: vi.fn(),
+  };
   let controller: OccurrencesController;
   let reflector: Reflector;
 
@@ -37,6 +42,15 @@ describe('OccurrencesController', () => {
       occurrence,
     );
     expect(service.validate).toHaveBeenCalledExactlyOnceWith(7);
+  });
+
+  it('delegates statistics filters to the service', async () => {
+    const filters = {from: '2026-11-01', regionId: 4};
+    const result = {summary: {total: 2}};
+    service.getStatistics.mockResolvedValue(result);
+
+    await expect(controller.getStatistics(filters)).resolves.toBe(result);
+    expect(service.getStatistics).toHaveBeenCalledExactlyOnceWith(filters);
   });
 
   it('restricts conclusion to moderators and delegates it', async () => {

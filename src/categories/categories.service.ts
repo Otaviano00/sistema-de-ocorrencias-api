@@ -1,6 +1,10 @@
-import {Injectable, NotFoundException} from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import {PrismaService} from '../prisma/prisma.service.js';
-import {CategoryNameDto} from './dto/category-name.dto.js';
+import {CategoryNameDto, UpdateCategoryDto} from './dto/category-name.dto.js';
 
 /**
  * Service responsible for querying, creating, and updating occurrence
@@ -109,34 +113,35 @@ export class CategoriesService {
   }
 
   /**
-   * Updates the name of an existing category while preserving its `isActive`
-   * state.
+   * Updates the name and/or active state of an existing category.
    *
    * @param id Numeric identifier of the category to update.
-   * @param dto Object containing the new category name.
+   * @param dto Object containing an optional name and active state.
    * @returns Promise resolving to the updated category record.
+   * @throws {BadRequestException} When neither field is provided.
    * @throws {NotFoundException} When no category exists with the given `id`
    * (Prisma error code `P2025`).
    *
    * **Input assertion (precondition):**
    * - `id` is a positive integer (`Number.isInteger(id) && id > 0`).
-   * - `dto != null` and `dto.name` is a `string` such that
-   *   `1 <= dto.name.trim().length <= 100`.
+   * - At least one of `dto.name` or `dto.isActive` is provided.
    *
    * **Output assertion (postcondition):**
-   * - If a record `c` with `c.id === id` exists in `categories`:
-   *   `c.name` is updated to `dto.name.trim()`, `c.isActive` remains unchanged,
-   *   and the updated record is returned.
-   * - If no record exists with `id` (`P2025`): throws `NotFoundException` and
-   *   the `categories` table is unchanged.
-   * - On any other persistence failure: rethrows the original error without
-   *   completing the update.
+   * - The provided fields are updated and the updated record is returned.
+   * - If no record exists with `id` (`P2025`): throws `NotFoundException`.
+   * - On any other persistence failure: rethrows the original error.
    */
-  async update(id: number, dto: CategoryNameDto) {
+  async update(id: number, dto: UpdateCategoryDto) {
+    if (dto.name === undefined && dto.isActive === undefined) {
+      throw new BadRequestException('Informe o nome ou o estado da categoria.');
+    }
     try {
       return await this.prisma.category.update({
         where: {id},
-        data: {name: dto.name.trim()},
+        data: {
+          ...(dto.name !== undefined ? {name: dto.name.trim()} : {}),
+          ...(dto.isActive !== undefined ? {isActive: dto.isActive} : {}),
+        },
       });
     } catch (error) {
       if (

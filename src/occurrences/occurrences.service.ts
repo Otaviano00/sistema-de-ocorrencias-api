@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Inject,
   Injectable,
@@ -9,6 +10,7 @@ import {MonitoringsService} from '../monitorings/monitorings.service.js';
 import {CreateOccurrenceDto} from '../occurrence-registration/dto/create-occurrence.dto.js';
 import {OccurrenceRegistrationService} from '../occurrence-registration/occurrence-registration.service.js';
 import {PrismaService} from '../prisma/prisma.service.js';
+import {OccurrenceStatisticsQueryDto} from './dto/occurrence-statistics-query.dto.js';
 import {
   OCCURRENCE_NOTIFIER,
   type OccurrenceNotifier,
@@ -67,6 +69,122 @@ export class OccurrencesService {
     return this.prisma.occurrence.findMany({
       select: {id: true, latitude: true, longitude: true, status: true},
     });
+  }
+
+  async getStatistics(query: OccurrenceStatisticsQueryDto) {
+    const from = query.from
+      ? new Date(`${query.from}T00:00:00.000Z`)
+      : undefined;
+    const to = query.to ? new Date(`${query.to}T00:00:00.000Z`) : undefined;
+    if (from && to && from > to) {
+      throw new BadRequestException(
+        'A data inicial deve ser anterior ou igual à data final.',
+      );
+    }
+
+    const toExclusive = to ? new Date(to) : undefined;
+    toExclusive?.setUTCDate(toExclusive.getUTCDate() + 1);
+    const occurrences = await this.prisma.occurrence.findMany({
+      where: {
+        ...(from || toExclusive
+          ? {
+              createdAt: {
+                ...(from ? {gte: from} : {}),
+                ...(toExclusive ? {lt: toExclusive} : {}),
+              },
+            }
+          : {}),
+        ...(query.regionId ? {regionId: query.regionId} : {}),
+        ...(query.status ? {status: query.status} : {}),
+      },
+      select: {
+        createdAt: true,
+        status: true,
+        category: {select: {id: true, name: true}},
+        region: {select: {id: true, name: true}},
+      },
+      orderBy: {createdAt: 'asc'},
+    });
+
+    const categories = new Map<
+      number,
+      {id: number; name: string; total: number}
+    >();
+    const regions = new Map<
+      number,
+      {
+        id: number;
+        name: string;
+        total: number;
+        pending: number;
+        concluded: number;
+      }
+    >();
+    const evolution = new Map<
+      string,
+      {period: string; total: number; pending: number; concluded: number}
+    >();
+    let pending = 0;
+    let concluded = 0;
+
+    for (const occurrence of occurrences) {
+      if (occurrence.status === 'PENDING') pending++;
+      else concluded++;
+
+      const category = categories.get(occurrence.category.id) ?? {
+        id: occurrence.category.id,
+        name: occurrence.category.name,
+        total: 0,
+      };
+      category.total++;
+      categories.set(category.id, category);
+
+      const region = regions.get(occurrence.region.id) ?? {
+        id: occurrence.region.id,
+        name: occurrence.region.name,
+        total: 0,
+        pending: 0,
+        concluded: 0,
+      };
+      region.total++;
+      if (occurrence.status === 'PENDING') region.pending++;
+      else region.concluded++;
+      regions.set(region.id, region);
+
+      const date = occurrence.createdAt;
+      const period = `${date.getUTCFullYear()}-${String(
+        date.getUTCMonth() + 1,
+      ).padStart(2, '0')}`;
+      const month = evolution.get(period) ?? {
+        period,
+        total: 0,
+        pending: 0,
+        concluded: 0,
+      };
+      month.total++;
+      if (occurrence.status === 'PENDING') month.pending++;
+      else month.concluded++;
+      evolution.set(period, month);
+    }
+
+    const total = occurrences.length;
+    return {
+      summary: {
+        total,
+        pending,
+        concluded,
+        completionRate: total === 0 ? 0 : (concluded / total) * 100,
+      },
+      evolution: [...evolution.values()],
+      categories: [...categories.values()].sort(
+        (left, right) =>
+          right.total - left.total || left.name.localeCompare(right.name),
+      ),
+      regions: [...regions.values()].sort(
+        (left, right) =>
+          right.total - left.total || left.name.localeCompare(right.name),
+      ),
+    };
   }
 
   /**

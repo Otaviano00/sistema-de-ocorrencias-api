@@ -2,6 +2,7 @@ import {ApiBearerAuth, ApiOperation, ApiTags} from '@nestjs/swagger';
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseIntPipe,
@@ -106,6 +107,7 @@ export class MonitoringsController {
    * - Delegates creation to `monitoringsService.create(request.user.id, dto)`
    *   and returns the persisted active monitoring.
    */
+
   @Post()
   @ApiOperation({summary: 'Criar monitoramento'})
   @Auth()
@@ -114,5 +116,15 @@ export class MonitoringsController {
     @Body() dto: CreateMonitoringDto,
   ) {
     return this.monitoringsService.create(request.user.id, dto);
+  }
+
+  @Delete(':id')
+  @ApiOperation({summary: 'Cancelar monitoramento'})
+  @Auth()
+  cancel(
+    @Req() request: AuthenticatedRequest,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.monitoringsService.cancel(request.user.id, id);
   }
 }

@@ -6,6 +6,7 @@ import {AppService} from './app.service.js';
 import {AuthModule} from './auth/auth.module.js';
 import {CategoriesModule} from './categories/categories.module.js';
 import {MonitoringsModule} from './monitorings/monitorings.module.js';
+import {OccurrenceFollowUpsModule} from './occurrence-follow-ups/occurrence-follow-ups.module.js';
 import {OccurrenceRegistrationModule} from './occurrence-registration/occurrence-registration.module.js';
 import {OccurrencesModule} from './occurrences/occurrences.module.js';
 import {PrismaModule} from './prisma/prisma.module.js';
@@ -32,6 +33,7 @@ import {RegionsModule} from './regions/regions.module.js';
     CategoriesModule,
     RegionsModule,
     MonitoringsModule,
+    OccurrenceFollowUpsModule,
     OccurrencesModule,
     OccurrenceRegistrationModule,
   ],
