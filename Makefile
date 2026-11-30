@@ -2,7 +2,7 @@
 # da API. `make` (ou `make help`) lista os alvos.
 .DEFAULT_GOAL := help
 .NOTPARALLEL:
-.PHONY: help up down logs reset seed seed-production seed-production-prd install tdd check docs refactor
+.PHONY: help up down logs reset seed seed-production seed-production-prd seed-production-heroku install tdd check docs refactor
 
 COMPOSE := docker compose
 
@@ -45,6 +45,9 @@ seed-production: ## Insere somente categorias e regiões preestabelecidas (idemp
 seed-production-prd: ## Executa a seed de referências em PRD (DATABASE_URL deve ser fornecida)
 	@test -n "$(DATABASE_URL)" || { echo 'Uso: make seed-production-prd DATABASE_URL="..."'; exit 1; }
 	@DATABASE_URL="$(DATABASE_URL)" $(COMPOSE) run --rm --no-deps -e DB_SETUP=false -e DATABASE_URL $(TTY) api npm run seed:production
+
+seed-production-heroku: ## Executa a seed compilada dentro de um one-off dyno do Heroku
+	heroku run --app otav-api-tp2 'node dist-prisma/prisma/seed.production.js'
 
 install: ## Instala pacotes no container api (evita Node do host): make install PKG="zod" [DEV=1]
 	@test -n "$(PKG)" || { echo 'Uso: make install PKG="<pacote> [...]" [DEV=1 para devDependency]'; exit 1; }
