@@ -141,4 +141,18 @@ describe('StatisticsPdfService', () => {
     expect(pdf.subarray(0, 5).toString('latin1')).toBe('%PDF-');
     expect(pdf.toString('latin1').trimEnd().endsWith('%%EOF')).toBe(true);
   });
+
+  it('propagates invalid filter errors from the statistics query', async () => {
+    const error = new BadRequestException(
+      'A data inicial deve ser anterior ou igual à data final.',
+    );
+    const occurrences = {getStatistics: vi.fn().mockRejectedValue(error)};
+    const service = new StatisticsPdfService(
+      occurrences as unknown as OccurrencesService,
+    );
+
+    await expect(
+      service.renderStatisticsPdf({from: '2026-12-01', to: '2026-11-01'}),
+    ).rejects.toBe(error);
+  });
 });
