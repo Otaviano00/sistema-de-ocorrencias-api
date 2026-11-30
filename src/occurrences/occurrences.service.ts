@@ -355,7 +355,7 @@ export class OccurrencesService {
           ...(prepared.image && {
             image: {
               create: {
-                data: prepared.image.buffer,
+                data: prepared.image.buffer as Uint8Array<ArrayBuffer>,
                 mimeType: prepared.image.mimetype,
               },
             },

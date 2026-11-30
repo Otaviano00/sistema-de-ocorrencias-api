@@ -19,7 +19,7 @@ const success: MapLookupResult = {
 
 describe('MapasService', () => {
   let service: MapasService;
-  const provider = {reverseGeocode: vi.fn()};
+  const provider = {reverseGeocode: vi.fn(), searchRegions: vi.fn()};
 
   beforeEach(() => {
     provider.reverseGeocode.mockReset().mockResolvedValue(success);
