@@ -1,0 +1,71 @@
+import {BadRequestException} from '@nestjs/common';
+import {describe, expect, it, vi} from 'vitest';
+import type {OccurrencesService} from './occurrences.service.js';
+import {
+  StatisticsPdfService,
+  buildStatisticsReport,
+} from './statistics-pdf.service.js';
+
+type Statistics = Awaited<ReturnType<OccurrencesService['getStatistics']>>;
+
+const statistics: Statistics = {
+  summary: {total: 3, pending: 2, concluded: 1, completionRate: 100 / 3},
+  evolution: [{period: '2026-11', total: 3, pending: 2, concluded: 1}],
+  categories: [
+    {id: 2, name: 'Vias', total: 2},
+    {id: 5, name: 'Iluminação', total: 1},
+  ],
+  regions: [
+    {id: 4, name: 'Asa Norte', total: 2, pending: 1, concluded: 1},
+    {id: 7, name: 'Taguatinga', total: 1, pending: 1, concluded: 0},
+  ],
+};
+
+const empty: Statistics = {
+  summary: {total: 0, pending: 0, concluded: 0, completionRate: 0},
+  evolution: [],
+  categories: [],
+  regions: [],
+};
+
+describe('buildStatisticsReport', () => {
+  it('describes the applied filters, summary, categories and regions', () => {
+    const report = buildStatisticsReport(statistics, {
+      from: '2026-11-01',
+      to: '2026-11-30',
+      regionId: 4,
+      status: 'PENDING',
+    });
+
+    expect(report).toEqual({
+      title: 'Relatório de estatísticas de ocorrências',
+      sections: [
+        {
+          heading: 'Filtros aplicados',
+          lines: [
+            'Período: 01/11/2026 a 30/11/2026',
+            'Região: Asa Norte',
+            'Status: pendentes',
+          ],
+        },
+        {
+          heading: 'Resumo',
+          lines: [
+            'Total de ocorrências: 3',
+            'Pendentes: 2',
+            'Concluídas: 1',
+            'Taxa de conclusão: 33,3%',
+          ],
+        },
+        {heading: 'Por categoria', lines: ['Vias: 2', 'Iluminação: 1']},
+        {
+          heading: 'Por região',
+          lines: [
+            'Asa Norte: 2 (1 pendentes, 1 concluídas)',
+            'Taguatinga: 1 (1 pendentes, 0 concluídas)',
+          ],
+        },
+      ],
+    });
+  });
+});
