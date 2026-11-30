@@ -26,7 +26,12 @@ async function seedProductionReferences() {
     }
 
     for (const region of PRODUCTION_REGIONS) {
-      const {coordinates: _coordinates, ...data} = region;
+      const data = {
+        providerId: region.providerId,
+        name: region.name,
+        municipality: region.municipality,
+        state: region.state,
+      };
       await transaction.region.upsert({
         where: {providerId: data.providerId},
         create: {...data, isActive: true},
