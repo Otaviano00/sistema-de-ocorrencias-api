@@ -68,4 +68,17 @@ describe('buildStatisticsReport', () => {
       ],
     });
   });
+
+  it('describes the absence of filters', () => {
+    const report = buildStatisticsReport(statistics, {});
+
+    expect(report.sections[0]).toEqual({
+      heading: 'Filtros aplicados',
+      lines: [
+        'Período: todo o período',
+        'Região: todas',
+        'Status: todos',
+      ],
+    });
+  });
 });
