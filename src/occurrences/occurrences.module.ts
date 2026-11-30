@@ -4,6 +4,7 @@ import {OccurrenceRegistrationModule} from '../occurrence-registration/occurrenc
 import {PrismaModule} from '../prisma/prisma.module.js';
 import {OccurrencesController} from './occurrences.controller.js';
 import {OccurrencesService} from './occurrences.service.js';
+import {StatisticsPdfController} from './statistics-pdf.controller.js';
 import {StatisticsPdfService} from './statistics-pdf.service.js';
 
 /**
@@ -19,7 +20,7 @@ import {StatisticsPdfService} from './statistics-pdf.service.js';
  */
 @Module({
   imports: [PrismaModule, OccurrenceRegistrationModule, MonitoringsModule],
-  controllers: [OccurrencesController],
+  controllers: [StatisticsPdfController, OccurrencesController],
   providers: [OccurrencesService, StatisticsPdfService],
 })
 export class OccurrencesModule {}
