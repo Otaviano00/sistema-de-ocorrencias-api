@@ -399,6 +399,44 @@ describe('OccurrencesService creation', () => {
     );
   });
 
+  it('stores each image with its own mime type and skips the image row without a file', async () => {
+    const png = {
+      originalname: 'mapa.png',
+      mimetype: 'image/png',
+      size: 3,
+      buffer: Buffer.from('png'),
+    };
+    registration.prepareOccurrence.mockResolvedValueOnce({
+      title: 'Buraco na via',
+      description: 'Próximo ao semáforo.',
+      latitude: dto.latitude,
+      longitude: dto.longitude,
+      categoryId: dto.categoryId,
+      regionId: 1,
+      image: png,
+    });
+    registration.prepareOccurrence.mockResolvedValueOnce({
+      title: 'Buraco na via',
+      description: 'Próximo ao semáforo.',
+      latitude: dto.latitude,
+      longitude: dto.longitude,
+      categoryId: dto.categoryId,
+      regionId: 1,
+    });
+
+    await service.create({...dto, image: png}, 10);
+    await service.create({...dto, image: undefined}, 10);
+
+    const withImage = transaction.occurrence.create.mock.calls[0][0].data;
+    const withoutImage = transaction.occurrence.create.mock.calls[1][0].data;
+    expect(withImage.cover).toBe('mapa.png');
+    expect(withImage.image).toEqual({
+      create: {data: Buffer.from('png'), mimeType: 'image/png'},
+    });
+    expect(withoutImage.cover).toBeNull();
+    expect(withoutImage).not.toHaveProperty('image');
+  });
+
   it('does not notify when persistence fails', async () => {
     transaction.occurrence.create.mockRejectedValue(
       new Error('database unavailable'),
