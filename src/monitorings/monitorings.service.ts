@@ -148,6 +148,15 @@ export class MonitoringsService {
     });
   }
 
+  async cancel(userId: number, id: number) {
+    const monitoring = await this.findOneByUser(userId, id);
+    if (!monitoring.isActive) return monitoring;
+    return this.prisma.followUp.update({
+      where: {id: monitoring.id},
+      data: {isActive: false},
+    });
+  }
+
   async findOneByUser(userId: number, id: number) {
     const monitoring = await this.prisma.followUp.findFirst({
       where: {id, occurrenceId: null},

@@ -2,6 +2,7 @@ import {ApiBearerAuth, ApiOperation, ApiTags} from '@nestjs/swagger';
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseIntPipe,
@@ -35,6 +36,16 @@ export class MonitoringsController {
     @Param('id', ParseIntPipe) id: number,
   ) {
     return this.monitoringsService.findOneByUser(request.user.id, id);
+  }
+
+  @Delete(':id')
+  @ApiOperation({summary: 'Cancelar monitoramento'})
+  @Auth()
+  cancel(
+    @Req() request: AuthenticatedRequest,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.monitoringsService.cancel(request.user.id, id);
   }
 
   @Post()
