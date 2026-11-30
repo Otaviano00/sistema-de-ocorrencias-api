@@ -10,7 +10,8 @@
   },
   "type": "module",
   "scripts": {
-    "build": "nest build",
+    "build": "nest build && npm run build:seed",
+    "build:seed": "tsc -p tsconfig.seed.json",
     "deploy": "nest deploy",
     "format": "prettier --write \"{src,test,prisma}/**/*.ts\" \"*.ts\"",
     "format:check": "prettier --check \"{src,test,prisma}/**/*.ts\" \"*.ts\"",

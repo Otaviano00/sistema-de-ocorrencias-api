@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "./dist-prisma",
+    "declaration": false,
+    "sourceMap": false,
+    "incremental": false,
+    "types": ["node"]
+  },
+  "include": [
+    "prisma/seed.production.ts",
+    "prisma/production-seed-data.ts",
+    "src/prisma/prisma-pg.config.ts"
+  ]
+}
