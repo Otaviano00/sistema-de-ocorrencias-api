@@ -389,6 +389,9 @@ describe('OccurrencesService creation', () => {
         latitude: -15.763,
         longitude: -47.878,
         cover: 'foto.jpg',
+        image: {
+          create: {data: Buffer.from('image'), mimeType: 'image/jpeg'},
+        },
       },
     });
     expect(monitorings.notifyOnNewOccurrence).toHaveBeenCalledExactlyOnceWith(
