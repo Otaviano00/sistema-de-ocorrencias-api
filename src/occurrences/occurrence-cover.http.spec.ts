@@ -1,0 +1,69 @@
+import type {INestApplication} from '@nestjs/common';
+import {Test} from '@nestjs/testing';
+import request from 'supertest';
+import type {App} from 'supertest/types.js';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+import {AppModule} from '../app.module.js';
+import {PrismaService} from '../prisma/prisma.service.js';
+
+describe('Occurrence cover HTTP', () => {
+  const prisma = {occurrenceImage: {findUnique: vi.fn()}};
+  let app: INestApplication<App>;
+
+  beforeAll(async () => {
+    process.env.RESEND_API_URL = 'https://email.example.test';
+    process.env.RESEND_API_TOKEN = 'test-token';
+    process.env.EMAIL_FROM = 'test@example.test';
+    const module = await Test.createTestingModule({imports: [AppModule]})
+      .overrideProvider(PrismaService)
+      .useValue(prisma)
+      .compile();
+
+    app = module.createNestApplication();
+    await app.init();
+  });
+
+  beforeEach(() => {
+    prisma.occurrenceImage.findUnique.mockReset().mockResolvedValue(null);
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  it.each([
+    {mimeType: 'image/png', bytes: Buffer.from([0x89, 0x50, 0x4e, 0x47])},
+    {mimeType: 'image/jpeg', bytes: Buffer.from([0xff, 0xd8, 0xff, 0xe0])},
+  ])(
+    'serves the stored $mimeType bytes publicly with cache headers',
+    async ({mimeType, bytes}) => {
+      prisma.occurrenceImage.findUnique.mockResolvedValueOnce({
+        data: new Uint8Array(bytes),
+        mimeType,
+      });
+
+      const response = await request(app.getHttpServer())
+        .get('/occurrences/248/cover')
+        .responseType('blob')
+        .expect(200)
+        .expect('Content-Type', mimeType)
+        .expect('Cache-Control', 'public, max-age=86400');
+
+      expect(Buffer.compare(response.body as Buffer, bytes)).toBe(0);
+      expect(prisma.occurrenceImage.findUnique).toHaveBeenCalledExactlyOnceWith(
+        {
+          where: {occurrenceId: 248},
+          select: {data: true, mimeType: true},
+        },
+      );
+    },
+  );
+});
