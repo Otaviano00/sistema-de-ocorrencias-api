@@ -40,6 +40,7 @@ describe('MonitoringsController HTTP', () => {
     create: vi
       .fn()
       .mockImplementation((userId, dto) => ({id: 1, userId, ...dto})),
+    cancel: vi.fn().mockResolvedValue({id: 1, isActive: false}),
   };
 
   beforeEach(async () => {
@@ -72,6 +73,7 @@ describe('MonitoringsController HTTP', () => {
       .post('/monitorings')
       .send({regionId: 1})
       .expect(401);
+    await request(app.getHttpServer()).delete('/monitorings/1').expect(401);
   });
 
   it.each([
@@ -144,6 +146,14 @@ describe('MonitoringsController HTTP', () => {
       .set('Authorization', 'Bearer citizen')
       .send({regionId: 1})
       .expect(409);
+  });
+
+  it('cancels a monitoring for the authenticated owner', async () => {
+    await request(app.getHttpServer())
+      .delete('/monitorings/1')
+      .set('Authorization', 'Bearer citizen')
+      .expect(200, {id: 1, isActive: false});
+    expect(service.cancel).toHaveBeenCalledExactlyOnceWith(10, 1);
   });
 
   it('gets a monitoring by id for owner and maps 403/404 errors', async () => {
