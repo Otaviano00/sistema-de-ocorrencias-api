@@ -83,4 +83,15 @@ describe('Occurrence cover HTTP', () => {
     expect(response.body.statusCode).toBe(400);
     expect(prisma.occurrenceImage.findUnique).not.toHaveBeenCalled();
   });
+
+  it('returns 400 for an out-of-range id without querying the database', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/occurrences/0/cover')
+      .expect(400);
+
+    expect(response.body.message).toBe(
+      'ID da ocorrência fora do intervalo válido',
+    );
+    expect(prisma.occurrenceImage.findUnique).not.toHaveBeenCalled();
+  });
 });
