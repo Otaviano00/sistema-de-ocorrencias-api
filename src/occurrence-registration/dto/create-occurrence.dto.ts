@@ -23,7 +23,13 @@ export const OCCURRENCE_IMAGE_MIME_TYPES = [
 ] as const;
 export const MAX_OCCURRENCE_IMAGE_BYTES = 5 * 1024 * 1024;
 
-/** Metadados de uma imagem recebida para uma ocorrência. */
+/**
+ * Uploaded image metadata attached to an occurrence.
+ *
+ * **Structural invariant:**
+ * - `mimetype` belongs to `OCCURRENCE_IMAGE_MIME_TYPES`, `1 <= size <= 5 MiB`,
+ *   and `buffer` is a Node.js `Buffer` instance.
+ */
 export class OccurrenceImageDto {
   @ApiProperty({example: 'buraco.jpg'})
   @IsString()
@@ -45,7 +51,14 @@ export class OccurrenceImageDto {
   buffer!: Buffer;
 }
 
-/** Dados necessários para preparar uma nova ocorrência. */
+/**
+ * Input DTO containing the data required to prepare a new occurrence.
+ *
+ * **Structural invariant:**
+ * - `title` (1..120 chars) and `description` (1..2000 chars) are trimmed
+ *   non-empty strings, `latitude` is in `[-90, 90]`, `longitude` is in
+ *   `[-180, 180]`, and `categoryId` is a positive integer.
+ */
 export class CreateOccurrenceDto {
   @ApiProperty({example: 'Buraco na via', maxLength: 120})
   @Transform(({value}: {value: unknown}) =>
