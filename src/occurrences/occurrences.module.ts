@@ -4,6 +4,7 @@ import {OccurrenceRegistrationModule} from '../occurrence-registration/occurrenc
 import {PrismaModule} from '../prisma/prisma.module.js';
 import {OccurrencesController} from './occurrences.controller.js';
 import {OccurrencesService} from './occurrences.service.js';
+import {StatisticsPdfService} from './statistics-pdf.service.js';
 
 /**
  * Module responsible for occurrence lifecycle management (listing, lookup,
@@ -19,6 +20,6 @@ import {OccurrencesService} from './occurrences.service.js';
 @Module({
   imports: [PrismaModule, OccurrenceRegistrationModule, MonitoringsModule],
   controllers: [OccurrencesController],
-  providers: [OccurrencesService],
+  providers: [OccurrencesService, StatisticsPdfService],
 })
 export class OccurrencesModule {}
