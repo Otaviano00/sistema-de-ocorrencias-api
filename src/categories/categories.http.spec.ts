@@ -35,13 +35,18 @@ describe('CategoriesController HTTP authorization', () => {
     create: vi
       .fn()
       .mockImplementation(dto => ({id: 1, ...dto, isActive: true})),
-    update: vi
-      .fn()
-      .mockImplementation((id, dto) => ({id, ...dto, isActive: true})),
+    update: vi.fn(),
   };
 
   beforeEach(async () => {
     vi.clearAllMocks();
+    service.update.mockReset();
+    service.update.mockImplementation((id, dto) => ({
+      id,
+      name: 'Category',
+      isActive: true,
+      ...dto,
+    }));
     const module = await Test.createTestingModule({
       controllers: [CategoriesController],
       providers: [RolesGuard, {provide: CategoriesService, useValue: service}],
@@ -111,6 +116,16 @@ describe('CategoriesController HTTP authorization', () => {
       .patch('/categories/1')
       .set('Authorization', 'Bearer admin')
       .send({name: 'Via danificada'})
-      .expect(200, {id: 1, name: 'Via danificada', isActive: true});
+      .expect(200, {id: 1, name: 'Via danificada'});
+    expect(service.update).toHaveBeenCalledWith(1, {name: 'Via danificada'});
+  });
+
+  it('allows an administrator to deactivate a category', async () => {
+    await request(app.getHttpServer())
+      .patch('/categories/1')
+      .set('Authorization', 'Bearer admin')
+      .send({isActive: false})
+      .expect(200, {id: 1, isActive: false});
+    expect(service.update).toHaveBeenCalledWith(1, {isActive: false});
   });
 });

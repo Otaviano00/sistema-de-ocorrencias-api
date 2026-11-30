@@ -1,6 +1,6 @@
 import {BadRequestException, ValidationPipe} from '@nestjs/common';
 import {describe, expect, it} from 'vitest';
-import {CategoryNameDto} from './category-name.dto.js';
+import {CategoryNameDto, UpdateCategoryDto} from './category-name.dto.js';
 
 describe('CategoryNameDto', () => {
   const pipe = new ValidationPipe({
@@ -24,6 +24,17 @@ describe('CategoryNameDto', () => {
       );
     },
   );
+
+  it('accepts updating only category availability', async () => {
+    const updateMetadata = {
+      type: 'body' as const,
+      metatype: UpdateCategoryDto,
+      data: '',
+    };
+    await expect(
+      pipe.transform({isActive: false}, updateMetadata),
+    ).resolves.toEqual({isActive: false});
+  });
 
   it('rejects category names over 100 characters', async () => {
     await expect(
