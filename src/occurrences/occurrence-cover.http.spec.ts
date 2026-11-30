@@ -74,4 +74,13 @@ describe('Occurrence cover HTTP', () => {
 
     expect(response.body.message).toBe('Imagem da ocorrência não encontrada');
   });
+
+  it('returns 400 for a non-numeric id without querying the database', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/occurrences/abc/cover')
+      .expect(400);
+
+    expect(response.body.statusCode).toBe(400);
+    expect(prisma.occurrenceImage.findUnique).not.toHaveBeenCalled();
+  });
 });
