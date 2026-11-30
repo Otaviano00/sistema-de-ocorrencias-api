@@ -11,6 +11,7 @@ describe('OccurrencesService', () => {
   let service: OccurrencesService;
   const prisma = {
     occurrence: {
+      findMany: vi.fn(),
       findUnique: vi.fn(),
       update: vi.fn(),
       updateMany: vi.fn(),
@@ -89,6 +90,95 @@ describe('OccurrencesService', () => {
       new ConflictException('Não é possível validar uma ocorrência concluída.'),
     );
     expect(prisma.occurrence.update).not.toHaveBeenCalled();
+  });
+
+  describe('getStatistics', () => {
+    it('aggregates stored occurrences and applies the selected filters', async () => {
+      prisma.occurrence.findMany.mockResolvedValue([
+        {
+          createdAt: new Date('2026-11-05T12:00:00.000Z'),
+          status: 'PENDING',
+          category: {id: 2, name: 'Vias'},
+          region: {id: 4, name: 'Asa Norte'},
+        },
+        {
+          createdAt: new Date('2026-11-20T12:00:00.000Z'),
+          status: 'CONCLUDED',
+          category: {id: 2, name: 'Vias'},
+          region: {id: 4, name: 'Asa Norte'},
+        },
+      ]);
+
+      await expect(
+        service.getStatistics({
+          from: '2026-11-01',
+          to: '2026-11-30',
+          regionId: 4,
+        }),
+      ).resolves.toEqual({
+        summary: {
+          total: 2,
+          pending: 1,
+          concluded: 1,
+          completionRate: 50,
+        },
+        evolution: [{period: '2026-11', total: 2, pending: 1, concluded: 1}],
+        categories: [{id: 2, name: 'Vias', total: 2}],
+        regions: [
+          {
+            id: 4,
+            name: 'Asa Norte',
+            total: 2,
+            pending: 1,
+            concluded: 1,
+          },
+        ],
+      });
+
+      expect(prisma.occurrence.findMany).toHaveBeenCalledExactlyOnceWith({
+        where: {
+          createdAt: {
+            gte: new Date('2026-11-01T00:00:00.000Z'),
+            lt: new Date('2026-12-01T00:00:00.000Z'),
+          },
+          regionId: 4,
+        },
+        select: {
+          createdAt: true,
+          status: true,
+          category: {select: {id: true, name: true}},
+          region: {select: {id: true, name: true}},
+        },
+        orderBy: {createdAt: 'asc'},
+      });
+    });
+
+    it('returns zeroed results when no occurrence matches', async () => {
+      prisma.occurrence.findMany.mockResolvedValue([]);
+
+      await expect(service.getStatistics({status: 'PENDING'})).resolves.toEqual(
+        {
+          summary: {
+            total: 0,
+            pending: 0,
+            concluded: 0,
+            completionRate: 0,
+          },
+          evolution: [],
+          categories: [],
+          regions: [],
+        },
+      );
+    });
+
+    it('rejects reversed date ranges before querying the database', async () => {
+      await expect(
+        service.getStatistics({from: '2026-11-30', to: '2026-11-01'}),
+      ).rejects.toThrow(
+        'A data inicial deve ser anterior ou igual à data final.',
+      );
+      expect(prisma.occurrence.findMany).not.toHaveBeenCalled();
+    });
   });
 
   describe('conclude', () => {

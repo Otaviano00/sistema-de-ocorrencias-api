@@ -72,6 +72,39 @@ describe('Occurrences HTTP', () => {
     await request(app.getHttpServer()).get('/occurrences').expect(200, []);
   });
 
+  it('returns public statistics from persisted occurrences', async () => {
+    prisma.occurrence.findMany.mockResolvedValueOnce([
+      {
+        createdAt: new Date('2026-11-05T12:00:00.000Z'),
+        status: 'PENDING',
+        category: {id: 2, name: 'Vias'},
+        region: {id: 4, name: 'Asa Norte'},
+      },
+    ]);
+
+    await request(app.getHttpServer())
+      .get('/occurrences/statistics')
+      .expect(200, {
+        summary: {
+          total: 1,
+          pending: 1,
+          concluded: 0,
+          completionRate: 0,
+        },
+        evolution: [{period: '2026-11', total: 1, pending: 1, concluded: 0}],
+        categories: [{id: 2, name: 'Vias', total: 1}],
+        regions: [
+          {
+            id: 4,
+            name: 'Asa Norte',
+            total: 1,
+            pending: 1,
+            concluded: 0,
+          },
+        ],
+      });
+  });
+
   it.each([
     {scenario: 'a cover URL', cover: 'https://example.com/occurrences/248.jpg'},
     {scenario: 'no cover', cover: null},

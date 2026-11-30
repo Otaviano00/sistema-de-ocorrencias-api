@@ -292,6 +292,45 @@ Cada item traz apenas `id`, `latitude`, `longitude` e `status`:
 categorias e regiões inativas. Quando não há registros, a API retorna `[]`.
 Para abrir um marcador, use seu `id` na consulta de detalhe.
 
+# Estatísticas de ocorrências
+
+`GET /occurrences/statistics` é público e calcula os dados a partir das
+ocorrências persistidas. Os filtros são opcionais:
+
+- `from` e `to`: datas no formato `YYYY-MM-DD`; ambas inclusivas.
+- `regionId`: inteiro positivo da região.
+- `status`: `PENDING` ou `CONCLUDED`.
+
+Quando `from` for posterior a `to`, a API retorna HTTP 400. A resposta contém
+contagens gerais, evolução mensal, distribuição por categoria e por região:
+
+```json
+{
+  "summary": {
+    "total": 12,
+    "pending": 8,
+    "concluded": 4,
+    "completionRate": 33.33333333333333
+  },
+  "evolution": [
+    {"period": "2026-11", "total": 12, "pending": 8, "concluded": 4}
+  ],
+  "categories": [{"id": 2, "name": "Buraco na Via", "total": 7}],
+  "regions": [
+    {
+      "id": 1,
+      "name": "Plano Piloto",
+      "total": 12,
+      "pending": 8,
+      "concluded": 4
+    }
+  ]
+}
+```
+
+Quando não houver ocorrências para os filtros, os totais serão zero e as listas
+serão vazias.
+
 # Detalhe de ocorrência — HU02.2
 
 `GET /occurrences/:id` é público. O parâmetro `id` é um inteiro de `1` a

@@ -8,6 +8,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
   Req,
   UploadedFile,
   UseInterceptors,
@@ -15,6 +16,7 @@ import {
 import {FileInterceptor} from '@nestjs/platform-express';
 import {Auth} from '../auth/auth.decorator.js';
 import {CreateOccurrenceDto} from '../occurrence-registration/dto/create-occurrence.dto.js';
+import {OccurrenceStatisticsQueryDto} from './dto/occurrence-statistics-query.dto.js';
 import {ValidateOccurrenceDto} from './dto/validate-occurrence.dto.js';
 import {OccurrencesService} from './occurrences.service.js';
 
@@ -36,6 +38,12 @@ export class OccurrencesController {
   @ApiOperation({summary: 'Listar ocorrências'})
   findAll() {
     return this.occurrencesService.findAll();
+  }
+
+  @Get('statistics')
+  @ApiOperation({summary: 'Consultar estatísticas das ocorrências'})
+  getStatistics(@Query() query: OccurrenceStatisticsQueryDto) {
+    return this.occurrencesService.getStatistics(query);
   }
 
   @Get(':id')
