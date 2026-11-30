@@ -110,4 +110,16 @@ describe('Statistics PDF HTTP', () => {
     expect(response.body.statusCode).toBe(400);
     expect(prisma.occurrence.findMany).not.toHaveBeenCalled();
   });
+
+  it('rejects a start date after the end date with 400', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/occurrences/statistics/pdf')
+      .query({from: '2026-12-01', to: '2026-11-01'})
+      .expect(400);
+
+    expect(response.body.message).toBe(
+      'A data inicial deve ser anterior ou igual à data final.',
+    );
+    expect(prisma.occurrence.findMany).not.toHaveBeenCalled();
+  });
 });
