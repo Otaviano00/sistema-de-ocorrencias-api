@@ -85,4 +85,16 @@ describe('Statistics PDF HTTP', () => {
       }),
     );
   });
+
+  it('still downloads a PDF when there are no occurrences', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/occurrences/statistics/pdf')
+      .responseType('blob')
+      .expect(200)
+      .expect('Content-Type', 'application/pdf');
+
+    expect((response.body as Buffer).subarray(0, 5).toString('latin1')).toBe(
+      '%PDF-',
+    );
+  });
 });
