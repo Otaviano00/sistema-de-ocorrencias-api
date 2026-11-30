@@ -105,4 +105,23 @@ describe('buildStatisticsReport', () => {
       ]);
     },
   );
+
+  it('states explicitly that there are no results', () => {
+    const report = buildStatisticsReport(empty, {status: 'PENDING'});
+
+    expect(report.sections).toEqual([
+      {
+        heading: 'Filtros aplicados',
+        lines: [
+          'Período: todo o período',
+          'Região: todas',
+          'Status: pendentes',
+        ],
+      },
+      {
+        heading: 'Resultado',
+        lines: ['Nenhuma ocorrência encontrada para os filtros aplicados.'],
+      },
+    ]);
+  });
 });
