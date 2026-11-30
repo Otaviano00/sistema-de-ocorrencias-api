@@ -94,7 +94,9 @@ export function buildStatisticsReport(
       },
       {
         heading: 'Por categoria',
-        lines: statistics.categories.map(({name, total}) => `${name}: ${total}`),
+        lines: statistics.categories.map(
+          ({name, total}) => `${name}: ${total}`,
+        ),
       },
       {
         heading: 'Por região',

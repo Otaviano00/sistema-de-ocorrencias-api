@@ -74,11 +74,7 @@ describe('buildStatisticsReport', () => {
 
     expect(report.sections[0]).toEqual({
       heading: 'Filtros aplicados',
-      lines: [
-        'Período: todo o período',
-        'Região: todas',
-        'Status: todos',
-      ],
+      lines: ['Período: todo o período', 'Região: todas', 'Status: todos'],
     });
   });
 
