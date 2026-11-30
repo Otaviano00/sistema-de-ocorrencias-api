@@ -14,8 +14,34 @@ import {
   type OccurrenceNotifier,
 } from './occurrence-notifier.js';
 
+/**
+ * Service responsible for managing occurrence queries, creation, validation,
+ * and conclusion.
+ *
+ * **Structural invariant:**
+ * - `this.prisma`, `this.registration`, and `this.monitorings` reference valid
+ *   service instances.
+ * - `CONCLUDED` occurrences are terminal: they cannot be re-validated or
+ *   concluded again, and only `validated === true` occurrences in `PENDING`
+ *   status can transition to `CONCLUDED`.
+ */
 @Injectable()
 export class OccurrencesService {
+  /**
+   * Initializes the occurrences service.
+   *
+   * @param prisma {@link PrismaService} instance.
+   * @param registration {@link OccurrenceRegistrationService} for preflight
+   * preparation and validation.
+   * @param monitorings {@link MonitoringsService} for subscriber notifications.
+   * @param notifier Optional {@link OccurrenceNotifier} for completion alerts.
+   *
+   * **Input assertion (precondition):**
+   * - `prisma != null`, `registration != null`, and `monitorings != null`.
+   *
+   * **Output assertion (postcondition):**
+   * - All required dependencies are bound on `this`.
+   */
   constructor(
     private readonly prisma: PrismaService,
     private readonly registration: OccurrenceRegistrationService,
@@ -25,12 +51,40 @@ export class OccurrencesService {
     private readonly notifier?: OccurrenceNotifier,
   ) {}
 
+  /**
+   * Lists summary map coordinates and statuses of all occurrences.
+   *
+   * @returns Promise resolving to `{id, latitude, longitude, status}` items.
+   *
+   * **Input assertion (precondition):**
+   * - No specific precondition beyond service structural invariants.
+   *
+   * **Output assertion (postcondition):**
+   * - Returns all occurrences projected to `{id, latitude, longitude, status}`.
+   * - The `occurrences` table is unchanged.
+   */
   findAll() {
     return this.prisma.occurrence.findMany({
       select: {id: true, latitude: true, longitude: true, status: true},
     });
   }
 
+  /**
+   * Retrieves detailed information for a single occurrence by identifier.
+   *
+   * @param id Numeric identifier of the occurrence.
+   * @returns Promise resolving to the flattened occurrence detail object.
+   * @throws {NotFoundException} When no occurrence exists with `id`.
+   *
+   * **Input assertion (precondition):**
+   * - `id` is a positive integer (`Number.isInteger(id) && id > 0`).
+   *
+   * **Output assertion (postcondition):**
+   * - If found, returns the occurrence with `category` and `region` resolved
+   *   to their string names.
+   * - If not found, throws `NotFoundException`.
+   * - The `occurrences` table is unchanged.
+   */
   async findById(id: number) {
     const occurrence = await this.prisma.occurrence.findUnique({
       where: {id},
@@ -62,6 +116,25 @@ export class OccurrencesService {
     };
   }
 
+  /**
+   * Marks a pending occurrence as validated by a moderator.
+   *
+   * @param id Numeric identifier of the occurrence.
+   * @returns Promise resolving to the validated occurrence record.
+   * @throws {NotFoundException} When no occurrence exists with `id`.
+   * @throws {ConflictException} When the occurrence is already `CONCLUDED`.
+   *
+   * **Input assertion (precondition):**
+   * - `id` is a positive integer (`Number.isInteger(id) && id > 0`).
+   *
+   * **Output assertion (postcondition):**
+   * - If not found, throws `NotFoundException`.
+   * - If `status === 'CONCLUDED'`, throws `ConflictException` without
+   *   modifying the record.
+   * - If already `validated === true`, returns it idempotently without
+   *   updating.
+   * - Otherwise sets `validated = true` and returns the updated occurrence.
+   */
   async validate(id: number) {
     const occurrence = await this.prisma.occurrence.findUnique({where: {id}});
     if (!occurrence) throw new NotFoundException('Ocorrência não encontrada.');
@@ -77,6 +150,27 @@ export class OccurrencesService {
     });
   }
 
+  /**
+   * Transitions a validated `PENDING` occurrence to `CONCLUDED` and optionally
+   * notifies its author.
+   *
+   * @param id Numeric identifier of the occurrence.
+   * @returns Promise resolving to the concluded occurrence record.
+   * @throws {NotFoundException} When no occurrence exists with `id`.
+   * @throws {ConflictException} When the occurrence is already `CONCLUDED` or
+   * has not been validated yet.
+   *
+   * **Input assertion (precondition):**
+   * - `id` is a positive integer (`Number.isInteger(id) && id > 0`).
+   *
+   * **Output assertion (postcondition):**
+   * - Atomically updates the record iff `status === 'PENDING'` and
+   *   `validated === true`, setting `status = 'CONCLUDED'` and `concludedAt`.
+   * - If not found, throws `NotFoundException`; if already `CONCLUDED` or
+   *   unvalidated, throws `ConflictException` without modifying the record.
+   * - When `this.notifier` is provided, triggers `notifyCompletion` in
+   *   fire-and-forget mode so notification errors do not fail the conclusion.
+   */
   async conclude(id: number) {
     const concludedAt = new Date();
     const result = await this.prisma.occurrence.updateMany({
@@ -106,6 +200,25 @@ export class OccurrencesService {
     return occurrence;
   }
 
+  /**
+   * Registers a new `PENDING` occurrence after preflight preparation and
+   * notifies matching monitoring subscribers.
+   *
+   * @param dto Occurrence creation payload.
+   * @param authorId Identifier of the authenticated author user.
+   * @returns Promise resolving to the persisted occurrence record.
+   *
+   * **Input assertion (precondition):**
+   * - `dto != null` and `authorId` is a positive integer.
+   *
+   * **Output assertion (postcondition):**
+   * - Validates and prepares `dto` via `registration.prepareOccurrence(dto)`.
+   * - Persists a new occurrence inside a Prisma transaction with
+   *   `status: 'PENDING'`, `createdBy: authorId`, and `cover` set to the
+   *   uploaded image's `originalname` (or `null`).
+   * - Dispatches matching monitoring notifications via
+   *   `monitorings.notifyOnNewOccurrence(occurrence)` and returns `occurrence`.
+   */
   async create(dto: CreateOccurrenceDto, authorId: number) {
     const prepared = await this.registration.prepareOccurrence(dto);
     const occurrence = await this.prisma.$transaction(transaction =>
