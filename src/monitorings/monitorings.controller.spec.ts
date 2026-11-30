@@ -10,6 +10,7 @@ describe('MonitoringsController', () => {
     findAllByUser: vi.fn(),
     findOneByUser: vi.fn(),
     create: vi.fn(),
+    cancel: vi.fn(),
   };
   let controller: MonitoringsController;
   let reflector: Reflector;
